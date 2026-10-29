@@ -1,5 +1,5 @@
 // sw.js - Service Worker for Etablissement Allabib
-const CACHE_NAME = 'allabib-cache-v12';
+const CACHE_NAME = 'allabib-cache-v20';
 const ASSETS = [
   './',
   './index.html',
@@ -11,22 +11,24 @@ const ASSETS = [
   './icon-512.png'
 ];
 
-// تثبيت ملف الخدمة وحفظ الملفات الثابتة في الذاكرة المؤقتة
+// تثبيت ملف الخدمة وتجاوز الانتظار فوراً
 self.addEventListener('install', (e) => {
+  self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS);
-    }).then(() => self.skipWaiting())
+      return cache.addAll(ASSETS).catch((err) => console.warn('Cache addAll warning:', err));
+    })
   );
 });
 
-// تفعيل ملف الخدمة وحذف النسخ القديمة من الذاكرة المؤقتة
+// تفعيل ملف الخدمة وحذف جميع النسخ القديمة فوراً
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
           if (key !== CACHE_NAME) {
+            console.log('Deleting old cache:', key);
             return caches.delete(key);
           }
         })
@@ -35,9 +37,15 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// التعامل مع طلبات الملفات (استراتيجية الشبكة أولاً مع الرجوع للمؤقتة عند انقطاع الاتصال)
+// التعامل مع طلبات الملفات (Network-first آمنة تماماً)
 self.addEventListener('fetch', (e) => {
-  // عدم تخزين طلبات Supabase أو Cloudinary في الكاش المحلي لضمان حداثة البيانات
+  // 1. تجاهل أي طلبات ليست GET (مثل تسجيل الدخول أو إرسال النماذج)
+  if (e.request.method !== 'GET') return;
+
+  // 2. تجاهل إضافات المتصفح (Chrome Extensions)
+  if (!e.request.url.startsWith('http')) return;
+
+  // 3. عدم تخزين طلبات Supabase أو Cloudinary في الكاش المحلي
   if (e.request.url.includes('supabase.co') || e.request.url.includes('cloudinary.com')) {
     return;
   }
@@ -45,15 +53,15 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(e.request)
       .then((response) => {
-        // تحديث الكاش بالملف الجديد المستلم
-        const resClone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(e.request, resClone);
-        });
+        if (response && response.status === 200 && response.type === 'basic') {
+          const resClone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(e.request, resClone).catch(() => {});
+          });
+        }
         return response;
       })
       .catch(() => {
-        // عند فشل الاتصال، يتم تقديم الملف من الكاش
         return caches.match(e.request);
       })
   );
