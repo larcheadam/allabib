@@ -172,7 +172,9 @@ INSERT INTO school_contact_info (id, phone_1, phone_2, email, address_ar, addres
 VALUES (1, '0537-000000', '0661-000000', 'contact@allabib.ma', 'شارع المدارس، الحي الإداري، المغرب', 'Avenue des Ecoles, Quartier Administratif, Maroc', 'من الإثنين إلى الجمعة: 8:00 - 18:00 | السبت: 8:00 - 12:00', 'Lundi au Vendredi: 8:00 - 18:00 | Samedi: 8:00 - 12:00', 'إذا واجهتكم أي مشكلة تواصلوا مع إدارة مؤسستكم', 'Si vous rencontrez un problème, veuillez contacter l''administration de votre établissement')
 ON CONFLICT (id) DO NOTHING;
 
--- 14. تفعيل سياسات الحماية وقواعد الوصول (RLS Policies)
+-- 14. دوال التحقق وسياسات الحماية وقواعد الوصول الصارمة (Strict RLS Policies)
+
+-- تفعيل RLS على جميع الجداول
 ALTER TABLE levels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE classes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
@@ -187,32 +189,205 @@ ALTER TABLE school_holidays ENABLE ROW LEVEL SECURITY;
 ALTER TABLE exam_schedules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE school_contact_info ENABLE ROW LEVEL SECURITY;
 
+-- دوال للتحقق من الصلاحيات بأمان وتفادي الـ Recursion
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_teacher()
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND role = 'teacher'
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.is_teacher() TO authenticated, anon;
+
+-- حذف السياسات القديمة غير الآمنة
 DROP POLICY IF EXISTS "Univ access levels" ON levels;
-CREATE POLICY "Univ access levels" ON levels FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access classes" ON classes;
-CREATE POLICY "Univ access classes" ON classes FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access profiles" ON profiles;
-CREATE POLICY "Univ access profiles" ON profiles FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access subjects" ON subjects;
-CREATE POLICY "Univ access subjects" ON subjects FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access timetables" ON timetables;
-CREATE POLICY "Univ access timetables" ON timetables FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access substitutions" ON session_substitutions;
-CREATE POLICY "Univ access substitutions" ON session_substitutions FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access attendance" ON attendance;
-CREATE POLICY "Univ access attendance" ON attendance FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access summons" ON parent_summons;
-CREATE POLICY "Univ access summons" ON parent_summons FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access resources" ON resources;
-CREATE POLICY "Univ access resources" ON resources FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access notifications" ON notifications;
-CREATE POLICY "Univ access notifications" ON notifications FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access holidays" ON school_holidays;
-CREATE POLICY "Univ access holidays" ON school_holidays FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access exams" ON exam_schedules;
-CREATE POLICY "Univ access exams" ON exam_schedules FOR ALL USING (true);
 DROP POLICY IF EXISTS "Univ access contact" ON school_contact_info;
-CREATE POLICY "Univ access contact" ON school_contact_info FOR ALL USING (true);
+
+-- حذف أي سياسات سابقة لإعادة البناء بنظافة
+DROP POLICY IF EXISTS "levels_read" ON levels;
+DROP POLICY IF EXISTS "levels_admin_all" ON levels;
+DROP POLICY IF EXISTS "classes_read" ON classes;
+DROP POLICY IF EXISTS "classes_admin_all" ON classes;
+DROP POLICY IF EXISTS "subjects_read" ON subjects;
+DROP POLICY IF EXISTS "subjects_admin_all" ON subjects;
+DROP POLICY IF EXISTS "contact_read" ON school_contact_info;
+DROP POLICY IF EXISTS "contact_admin_update" ON school_contact_info;
+DROP POLICY IF EXISTS "holidays_read" ON school_holidays;
+DROP POLICY IF EXISTS "holidays_admin_all" ON school_holidays;
+DROP POLICY IF EXISTS "profiles_select" ON profiles;
+DROP POLICY IF EXISTS "profiles_insert" ON profiles;
+DROP POLICY IF EXISTS "profiles_update" ON profiles;
+DROP POLICY IF EXISTS "profiles_delete" ON profiles;
+DROP POLICY IF EXISTS "timetables_read" ON timetables;
+DROP POLICY IF EXISTS "timetables_admin_all" ON timetables;
+DROP POLICY IF EXISTS "substitutions_read" ON session_substitutions;
+DROP POLICY IF EXISTS "substitutions_manage" ON session_substitutions;
+DROP POLICY IF EXISTS "attendance_read" ON attendance;
+DROP POLICY IF EXISTS "attendance_insert" ON attendance;
+DROP POLICY IF EXISTS "attendance_update" ON attendance;
+DROP POLICY IF EXISTS "attendance_delete" ON attendance;
+DROP POLICY IF EXISTS "summons_read" ON parent_summons;
+DROP POLICY IF EXISTS "summons_insert" ON parent_summons;
+DROP POLICY IF EXISTS "summons_update" ON parent_summons;
+DROP POLICY IF EXISTS "summons_delete" ON parent_summons;
+DROP POLICY IF EXISTS "resources_read" ON resources;
+DROP POLICY IF EXISTS "resources_insert" ON resources;
+DROP POLICY IF EXISTS "resources_delete" ON resources;
+DROP POLICY IF EXISTS "notifications_read" ON notifications;
+DROP POLICY IF EXISTS "notifications_insert" ON notifications;
+DROP POLICY IF EXISTS "notifications_update" ON notifications;
+DROP POLICY IF EXISTS "notifications_delete" ON notifications;
+DROP POLICY IF EXISTS "exams_read" ON exam_schedules;
+DROP POLICY IF EXISTS "exams_manage" ON exam_schedules;
+
+-- 1. جداول البيانات العامة والقوائم المرجعية (Levels, Classes, Subjects, Contact Info)
+CREATE POLICY "levels_read" ON levels FOR SELECT USING (true);
+CREATE POLICY "levels_admin_all" ON levels FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY "classes_read" ON classes FOR SELECT USING (true);
+CREATE POLICY "classes_admin_all" ON classes FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY "subjects_read" ON subjects FOR SELECT USING (true);
+CREATE POLICY "subjects_admin_all" ON subjects FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY "contact_read" ON school_contact_info FOR SELECT USING (true);
+CREATE POLICY "contact_admin_update" ON school_contact_info FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY "holidays_read" ON school_holidays FOR SELECT TO authenticated USING (true);
+CREATE POLICY "holidays_admin_all" ON school_holidays FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+-- 2. جدول المستخدمين (Profiles)
+-- القراءة: المدير يرى الجميع، الأستاذ يرى التلاميذ والأساتذة، والتلميذ يرى حسابه وأساتذته
+CREATE POLICY "profiles_select" ON profiles FOR SELECT TO authenticated
+USING (
+  public.is_admin()
+  OR id = auth.uid()
+  OR public.is_teacher()
+  OR role = 'teacher'
+);
+
+-- الإضافة: المدير أو المستخدم يضيف حسابه الشخصي عند التسجيل
+CREATE POLICY "profiles_insert" ON profiles FOR INSERT TO authenticated
+WITH CHECK (public.is_admin() OR id = auth.uid());
+
+-- التعديل: المدير يعدل الجميع، المستخدم يعدل حسابه الشخصي فقط (تغيير كلمة المرور وتحديث التوكن)
+CREATE POLICY "profiles_update" ON profiles FOR UPDATE TO authenticated
+USING (public.is_admin() OR id = auth.uid())
+WITH CHECK (public.is_admin() OR id = auth.uid());
+
+-- الحذف: المدير فقط
+CREATE POLICY "profiles_delete" ON profiles FOR DELETE TO authenticated
+USING (public.is_admin());
+
+-- 3. جداول الحصص واستعمالات الزمن (Timetables)
+CREATE POLICY "timetables_read" ON timetables FOR SELECT TO authenticated USING (true);
+CREATE POLICY "timetables_admin_all" ON timetables FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+-- 4. جدول التعديلات والتعويضات الحصصية (Session Substitutions)
+CREATE POLICY "substitutions_read" ON session_substitutions FOR SELECT TO authenticated USING (true);
+CREATE POLICY "substitutions_manage" ON session_substitutions FOR ALL TO authenticated
+USING (public.is_admin() OR public.is_teacher())
+WITH CHECK (public.is_admin() OR public.is_teacher());
+
+-- 5. جدول الحضور والغياب (Attendance)
+-- التلميذ يرى فقط غيابه، الأستاذ والمدير يريان السجلات
+CREATE POLICY "attendance_read" ON attendance FOR SELECT TO authenticated
+USING (public.is_admin() OR public.is_teacher() OR student_id = auth.uid());
+
+-- الأستاذ والمدير يسجلان الحضور
+CREATE POLICY "attendance_insert" ON attendance FOR INSERT TO authenticated
+WITH CHECK (public.is_admin() OR public.is_teacher());
+
+-- المدير فقط يعدل (لتبرير الغياب أو إلغائه)
+CREATE POLICY "attendance_update" ON attendance FOR UPDATE TO authenticated
+USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+-- المدير فقط يحذف
+CREATE POLICY "attendance_delete" ON attendance FOR DELETE TO authenticated
+USING (public.is_admin());
+
+-- 6. جدول استدعاءات أولياء الأمور (Parent Summons)
+-- التلميذ يرى فقط استدعاءاته، والأساتذة والإدارة يرون الاستدعاءات
+CREATE POLICY "summons_read" ON parent_summons FOR SELECT TO authenticated
+USING (public.is_admin() OR public.is_teacher() OR student_id = auth.uid());
+
+-- الأستاذ والمدير يرسلان الاستدعاء
+CREATE POLICY "summons_insert" ON parent_summons FOR INSERT TO authenticated
+WITH CHECK (public.is_admin() OR public.is_teacher());
+
+-- التلميذ يؤكد الإطلاع على استدعائه، والمدير يعدل أي استدعاء
+CREATE POLICY "summons_update" ON parent_summons FOR UPDATE TO authenticated
+USING (public.is_admin() OR student_id = auth.uid())
+WITH CHECK (public.is_admin() OR student_id = auth.uid());
+
+-- المدير فقط يحذف
+CREATE POLICY "summons_delete" ON parent_summons FOR DELETE TO authenticated
+USING (public.is_admin());
+
+-- 7. جدول الموارد والملفات (Resources)
+CREATE POLICY "resources_read" ON resources FOR SELECT TO authenticated USING (true);
+CREATE POLICY "resources_insert" ON resources FOR INSERT TO authenticated
+WITH CHECK (public.is_admin() OR public.is_teacher());
+
+-- المدير يحذف أي مورد، والأستاذ يحذف فقط ما رفعه بنفسه
+CREATE POLICY "resources_delete" ON resources FOR DELETE TO authenticated
+USING (public.is_admin() OR teacher_id = auth.uid());
+
+-- 8. جدول الإشعارات والإعلانات (Notifications)
+-- التلميذ يرى الإعلانات العامة (recipient_id IS NULL) أو الموجهة له شخصياً
+CREATE POLICY "notifications_read" ON notifications FOR SELECT TO authenticated
+USING (public.is_admin() OR recipient_id IS NULL OR recipient_id = auth.uid());
+
+CREATE POLICY "notifications_insert" ON notifications FOR INSERT TO authenticated
+WITH CHECK (public.is_admin());
+
+CREATE POLICY "notifications_update" ON notifications FOR UPDATE TO authenticated
+USING (public.is_admin() OR recipient_id = auth.uid())
+WITH CHECK (public.is_admin() OR recipient_id = auth.uid());
+
+CREATE POLICY "notifications_delete" ON notifications FOR DELETE TO authenticated
+USING (public.is_admin());
+
+-- 9. جدول مواعيد الامتحانات (Exam Schedules)
+CREATE POLICY "exams_read" ON exam_schedules FOR SELECT TO authenticated USING (true);
+CREATE POLICY "exams_manage" ON exam_schedules FOR ALL TO authenticated
+USING (public.is_admin() OR public.is_teacher())
+WITH CHECK (public.is_admin() OR public.is_teacher());
 
 -- 15. تريغر المزامنة التلقائية للمستخدمين
 CREATE OR REPLACE FUNCTION public.handle_new_user()
