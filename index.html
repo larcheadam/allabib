@@ -11,6 +11,21 @@
   <meta name="theme-color" content="#1E3A8A">
   <link rel="icon" type="image/svg+xml" href="logo.jpg">
   <link rel="apple-touch-icon" href="logo.jpg">
+  <script>
+    window.deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      window.deferredPrompt = e;
+      console.log('beforeinstallprompt captured early in head!');
+    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js?v=v20').then(function(reg) {
+        console.log('SW registered:', reg.scope);
+      }).catch(function(err) {
+        console.warn('SW registration skipped:', err);
+      });
+    }
+  </script>
 
   <!-- Google Fonts for Cairo (Arabic) and Inter (French) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,7 +36,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <!-- Application Design System -->
-  <link rel="stylesheet" href="styles.css?v=v12">
+  <link rel="stylesheet" href="styles.css?v=v15">
 
   <!-- External Libraries (Supabase, HTML5-QRCode, QRCode.js) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.8/dist/umd/supabase.js"></script>
@@ -211,19 +226,8 @@
               </p>
               <button type="button" id="btn-login-install-app" class="btn btn-accent btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
                 <i class="fa-solid fa-download"></i>
-                <span data-key="btn_install_app_now">تثبيت / تحميل التطبيق الآن</span>
+                <span data-key="btn_install_app_now">تحميل وتثبيت التطبيق الآن</span>
               </button>
-              
-              <!-- Helpful guide popup if browser doesn't trigger prompt automatically -->
-              <div id="pwa-install-guide" class="pwa-install-guide mt-2 text-start p-2 bg-light border rounded small hidden">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                  <strong class="text-primary"><i class="fa-solid fa-circle-info"></i> <span data-key="how_to_install">طريقة التثبيت على جهازك:</span></strong>
-                  <button type="button" id="btn-close-pwa-guide" class="btn-close-sm" style="background:none;border:none;cursor:pointer;color:#64748b;font-size:1.1rem;line-height:1;">&times;</button>
-                </div>
-                <div id="pwa-guide-content" class="text-muted" style="font-size: 0.8rem; line-height: 1.4;">
-                  <!-- Dynamically populated according to iOS / Android / Desktop -->
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -1382,7 +1386,7 @@
   </div>
 
   <!-- Main Application Logic Script -->
-  <script src="app.js?v=v14" defer></script>
+  <script src="app.js?v=v21" defer></script>
 
   <!-- Safety Fallback Script: Guarantee Loader Dismissal -->
   <script>
