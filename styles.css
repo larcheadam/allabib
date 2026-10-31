@@ -128,16 +128,10 @@ a:hover {
 }
 
 body:not(.loading-state) #loader-wrapper {
-  opacity: 0;
-  pointer-events: none;
-  animation: fadeOutLoader 0.5s ease forwards;
-}
-
-@keyframes fadeOutLoader {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+  display: none !important;
 }
 
 .loader-content {
@@ -942,14 +936,68 @@ html[lang="fr"] .input-icon-wrapper input {
 }
 
 .resource-item-card {
-  background-color: var(--bg-color);
+  background-color: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  padding: 1rem;
+  padding: 1.25rem;
   display: flex;
-  gap: 1rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.85rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.resource-date-badge {
+  display: inline-flex;
   align-items: center;
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
+  gap: 0.4rem;
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  padding: 0.3rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+body.dark-mode .resource-date-badge {
+  background-color: rgba(14, 165, 233, 0.15);
+  color: #38bdf8;
+  border-color: rgba(14, 165, 233, 0.3);
+}
+
+.homework-box-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px dashed rgba(16, 185, 129, 0.35);
+}
+
+.homework-box-title {
+  font-weight: 700;
+  color: var(--success-color);
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.homework-box-date {
+  font-size: 0.82rem;
+  color: #047857;
+  font-weight: 700;
+  background: rgba(16, 185, 129, 0.12);
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .resource-item-card:hover {
