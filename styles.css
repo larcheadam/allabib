@@ -2088,3 +2088,1095 @@ html[lang="fr"] .toast.toast-warning { border-left-color: var(--warning-color); 
   font-size: 0.88rem;
 }
 
+
+
+/* ==========================================================================
+   BENTO GRID & EYE-FRIENDLY DASHBOARD DESIGN SYSTEM (Student & Teacher)
+   Fully Optimized for All Screens (Mobile, Tablet, Desktop)
+   ========================================================================== */
+
+/* 1. Bento Hero Headers */
+.bento-hero-header,
+.teacher-hero-header {
+  background: linear-gradient(135deg, rgba(30, 58, 138, 0.05) 0%, rgba(14, 165, 233, 0.08) 100%), var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 1.5rem 1.75rem;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  position: relative;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.bento-hero-header::after,
+.teacher-hero-header::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  left: -40px;
+  width: 140px;
+  height: 140px;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.12) 0%, transparent 70%);
+  pointer-events: none;
+  border-radius: 50%;
+}
+
+.bento-hero-content,
+.teacher-hero-content {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.student-avatar-wrap,
+.teacher-avatar-wrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+}
+
+.student-avatar,
+.teacher-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1E3A8A 0%, #0EA5E9 100%);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.3);
+  border: 3px solid var(--card-bg);
+}
+
+.student-status-indicator,
+.teacher-status-indicator {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #10B981;
+  border: 2.5px solid var(--card-bg);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+}
+
+.student-profile-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.bento-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.35rem;
+}
+
+.bento-role-badge {
+  background: rgba(30, 58, 138, 0.08);
+  color: var(--primary-color);
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(30, 58, 138, 0.18);
+  white-space: normal;
+  word-break: break-word;
+}
+
+.bento-class-pill,
+.bento-portal-pill {
+  background: rgba(14, 165, 233, 0.1);
+  color: #0284C7;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(14, 165, 233, 0.22);
+  white-space: normal;
+  word-break: break-word;
+}
+
+.bento-student-title,
+.bento-teacher-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0.15rem 0;
+  letter-spacing: -0.3px;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.bento-welcome-quote {
+  font-size: 0.88rem;
+  margin: 0;
+  line-height: 1.5;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.bento-hero-quick-actions {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.bento-quick-btn {
+  border-radius: 12px;
+  font-weight: 700;
+  padding: 0.55rem 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  white-space: normal;
+  text-align: center;
+  word-break: break-word;
+}
+
+.bento-quick-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+}
+
+/* 2. Summons Alert High-Priority Banner */
+.summons-alert-banner {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(245, 158, 11, 0.08));
+  border: 1.5px solid rgba(239, 68, 68, 0.35);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  gap: 1.15rem;
+  align-items: flex-start;
+  margin-top: 1.25rem;
+  box-shadow: 0 4px 18px rgba(239, 68, 68, 0.08);
+  word-break: break-word;
+}
+
+.summons-alert-banner .alert-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(239, 68, 68, 0.15);
+  color: #EF4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+  animation: pulse 2s infinite;
+}
+
+.summons-alert-banner .alert-content {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.bento-summons-alert-box {
+  background: rgba(239, 68, 68, 0.06);
+  border: 1.5px dashed rgba(239, 68, 68, 0.35);
+  border-radius: 14px;
+  padding: 1rem;
+  word-break: break-word;
+}
+
+/* 3. Student Bento Dashboard Grid */
+.student-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.bento-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: visible; /* Prevent any accidental clipping */
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.25s ease;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  word-break: break-word;
+}
+
+.bento-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.08);
+}
+
+#bento-card-hw,
+#bento-card-att,
+#bento-card-notifs {
+  cursor: pointer;
+}
+
+#bento-card-hw:hover,
+#bento-card-att:hover,
+#bento-card-notifs:hover {
+  border-color: rgba(14, 165, 233, 0.45);
+}
+
+/* Bento Card Header - Fully Responsive & Non-Clipping */
+.bento-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap; /* Allows header badges to wrap gracefully without crowding text */
+}
+
+.bento-header-text {
+  flex: 1 1 auto;
+  min-width: 140px;
+}
+
+.bento-header-text h4 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: normal !important;
+  word-break: break-word !important;
+  line-height: 1.35;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+.bento-eyebrow {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.2rem;
+  color: var(--text-muted);
+  white-space: normal;
+  word-break: break-word;
+}
+
+.bento-icon-bubble {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.bento-card:hover .bento-icon-bubble {
+  transform: scale(1.08);
+}
+
+/* Bubbles eye-friendly color palette */
+.bubble-primary {
+  background: rgba(30, 58, 138, 0.1);
+  color: #1E3A8A;
+}
+
+.bubble-success {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.bubble-warning {
+  background: rgba(245, 158, 11, 0.12);
+  color: #D97706;
+}
+
+.bubble-accent {
+  background: rgba(14, 165, 233, 0.12);
+  color: #0284C7;
+}
+
+.bubble-rose {
+  background: rgba(239, 68, 68, 0.12);
+  color: #DC2626;
+}
+
+.bubble-purple {
+  background: rgba(139, 92, 246, 0.12);
+  color: #7C3AED;
+}
+
+/* Bento Badges & Counter Pills */
+.bento-counter-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.3rem 0.65rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: normal;
+  text-align: center;
+  word-break: break-word;
+  flex-shrink: 0;
+}
+
+.pill-success {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.pill-purple {
+  background: rgba(139, 92, 246, 0.12);
+  color: #7C3AED;
+  border: 1px solid rgba(139, 92, 246, 0.25);
+}
+
+.pill-warning {
+  background: rgba(245, 158, 11, 0.12);
+  color: #D97706;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+/* Card 1: QR & ID */
+.bento-qr-body {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  word-break: break-word;
+}
+
+.bento-qr-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-main);
+  display: block;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+.bento-qr-class-tag {
+  font-size: 0.8rem;
+  color: var(--accent-color);
+  font-weight: 700;
+  display: inline-block;
+  background: rgba(14, 165, 233, 0.08);
+  padding: 0.2rem 0.65rem;
+  border-radius: 6px;
+  margin-top: 0.35rem;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.bento-qr-canvas-holder {
+  background: #FFFFFF;
+  padding: 0.65rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-color);
+  display: inline-block;
+  margin: 0.65rem auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.qr-display-box canvas {
+  display: block;
+  max-width: 130px;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* Card 2 & 6 Info Boxes & Action Hints */
+.bento-info-box {
+  background: rgba(241, 245, 249, 0.65);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.85rem;
+  margin-top: 0.4rem;
+  word-break: break-word;
+}
+
+.bento-info-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.bento-info-value {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-main);
+  line-height: 1.5;
+  white-space: normal !important;
+  word-break: break-word !important;
+  overflow: visible !important;
+}
+
+.bento-action-hint {
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  white-space: normal;
+  word-break: break-word;
+  transition: transform 0.2s ease;
+  margin-top: 0.75rem;
+}
+
+.bento-card:hover .bento-action-hint i {
+  transform: translateY(3px);
+  transition: transform 0.2s ease;
+}
+
+/* Card 3: Attendance Mini Stats */
+.bento-attendance-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.bento-stat-mini {
+  border-radius: 12px;
+  padding: 0.75rem 0.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  word-break: break-word;
+}
+
+.bento-stat-absent {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.bento-stat-absent .stat-mini-num {
+  color: #EF4444;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.bento-stat-absent .stat-mini-lbl {
+  color: #DC2626;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: normal;
+}
+
+.bento-stat-late {
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.bento-stat-late .stat-mini-num {
+  color: #F59E0B;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.bento-stat-late .stat-mini-lbl {
+  color: #D97706;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: normal;
+}
+
+.bento-status-pill {
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  color: #065F46;
+  white-space: normal !important;
+  word-break: break-word !important;
+  line-height: 1.4;
+}
+
+.bento-status-pill.status-warning {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.2);
+  color: #92400E;
+}
+
+.bento-status-pill.status-danger {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.2);
+  color: #991B1B;
+}
+
+/* Card 4 & 5: Timetable & Summons */
+.bento-card-action-btn {
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.35rem 0.7rem;
+  white-space: normal;
+  word-break: break-word;
+  text-align: center;
+}
+
+.bento-next-class-wrapper {
+  background: rgba(14, 165, 233, 0.05);
+  border: 1px solid rgba(14, 165, 233, 0.18);
+  border-radius: 12px;
+  padding: 0.85rem;
+  margin-top: 0.4rem;
+  word-break: break-word;
+}
+
+.bento-widget-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.4;
+}
+
+.bento-empty-notice {
+  text-align: center;
+  padding: 1.5rem 0.5rem;
+  word-break: break-word;
+}
+
+.bento-empty-notice p {
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+/* 4. Detailed Sections & Back to Top */
+.bento-detail-section {
+  border-radius: 18px;
+  border: 1px solid var(--border-color);
+  padding: 1.5rem;
+  scroll-margin-top: 85px;
+  word-break: break-word;
+}
+
+.bento-back-top {
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* 5. Teacher Bento Action Grid */
+.teacher-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.teacher-bento-btn {
+  background: var(--card-bg);
+  border: 1.5px solid var(--border-color);
+  border-radius: 16px;
+  padding: 1.15rem;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  font-family: inherit;
+  color: inherit;
+  width: 100%;
+  white-space: normal;
+  word-break: break-word;
+}
+
+html[lang="fr"] .teacher-bento-btn,
+body[dir="ltr"] .teacher-bento-btn {
+  text-align: left;
+}
+
+.teacher-bento-btn:hover {
+  transform: translateY(-3px);
+  border-color: rgba(14, 165, 233, 0.6);
+  box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.08);
+}
+
+.teacher-bento-btn.active {
+  border-color: var(--primary-color);
+  background: linear-gradient(145deg, rgba(30, 58, 138, 0.06), var(--card-bg));
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.15), 0 8px 20px -4px rgba(30, 58, 138, 0.2);
+  transform: translateY(-2px);
+}
+
+.tb-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 0.5rem;
+}
+
+.tb-icon-bubble {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.tb-bubble-primary {
+  background: rgba(30, 58, 138, 0.1);
+  color: #1E3A8A;
+}
+
+.tb-bubble-success {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.tb-bubble-accent {
+  background: rgba(14, 165, 233, 0.12);
+  color: #0284C7;
+}
+
+.tb-bubble-warning {
+  background: rgba(245, 158, 11, 0.12);
+  color: #D97706;
+}
+
+.tb-bubble-purple {
+  background: rgba(139, 92, 246, 0.12);
+  color: #7C3AED;
+}
+
+.tb-action-icon {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.teacher-bento-btn.active .tb-action-icon {
+  color: var(--primary-color);
+  transform: translateY(2px);
+}
+
+.tb-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: normal;
+  text-align: center;
+  word-break: break-word;
+}
+
+.tb-pill-success {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+}
+
+.tb-pill-accent {
+  background: rgba(14, 165, 233, 0.1);
+  color: #0284C7;
+}
+
+.tb-pill-warning {
+  background: rgba(245, 158, 11, 0.1);
+  color: #D97706;
+}
+
+.tb-pill-purple {
+  background: rgba(139, 92, 246, 0.1);
+  color: #7C3AED;
+}
+
+.tb-text strong {
+  display: block;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 0.25rem;
+  white-space: normal !important;
+  word-break: break-word !important;
+  line-height: 1.35;
+}
+
+.tb-text small {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  display: block;
+  white-space: normal !important;
+  word-break: break-word !important;
+}
+
+/* ==========================================================================
+   RESPONSIVE MEDIA QUERIES (TABLET & MOBILE SCREEN OPTIMIZATIONS)
+   ========================================================================== */
+
+/* Tablet & Intermediate Screens (<= 1024px) */
+@media (max-width: 1024px) {
+  .student-bento-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.15rem;
+  }
+  .teacher-bento-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.85rem;
+  }
+}
+
+/* Mobile Screens (<= 768px) */
+@media (max-width: 768px) {
+  /* Hero headers on mobile */
+  .bento-hero-header,
+  .teacher-hero-header {
+    padding: 1.15rem 1rem;
+    border-radius: 16px;
+    gap: 0.85rem;
+  }
+
+  .bento-hero-content,
+  .teacher-hero-content {
+    gap: 0.85rem;
+    width: 100%;
+  }
+
+  .student-avatar-wrap,
+  .teacher-avatar-wrap {
+    width: 54px;
+    height: 54px;
+  }
+
+  .student-avatar,
+  .teacher-avatar {
+    width: 54px;
+    height: 54px;
+    font-size: 1.45rem;
+  }
+
+  .student-status-indicator,
+  .teacher-status-indicator {
+    width: 14px;
+    height: 14px;
+    bottom: 0;
+    right: 0;
+  }
+
+  .bento-student-title,
+  .bento-teacher-title {
+    font-size: 1.22rem;
+    line-height: 1.35;
+  }
+
+  .bento-welcome-quote {
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .bento-tag-row {
+    gap: 0.35rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .bento-role-badge,
+  .bento-class-pill,
+  .bento-portal-pill {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.55rem;
+  }
+
+  .bento-hero-quick-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+  }
+
+  .bento-quick-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.82rem;
+    border-radius: 10px;
+  }
+
+  /* Student Bento Grid 1 Column on Mobile */
+  .student-bento-grid {
+    grid-template-columns: 1fr;
+    gap: 0.95rem;
+    margin-top: 1rem;
+  }
+
+  .bento-card {
+    padding: 1.15rem 1rem;
+    border-radius: 16px;
+  }
+
+  .bento-card-header {
+    gap: 0.6rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .bento-icon-bubble {
+    width: 40px;
+    height: 40px;
+    font-size: 1.15rem;
+    border-radius: 10px;
+  }
+
+  .bento-header-text h4 {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .bento-eyebrow {
+    font-size: 0.7rem;
+    margin-bottom: 0.15rem;
+  }
+
+  .bento-counter-pill {
+    font-size: 0.74rem;
+    padding: 0.25rem 0.55rem;
+  }
+
+  .bento-card-action-btn {
+    font-size: 0.76rem;
+    padding: 0.3rem 0.6rem;
+  }
+
+  .bento-info-box {
+    padding: 0.75rem;
+    border-radius: 10px;
+  }
+
+  .bento-info-label {
+    font-size: 0.75rem;
+  }
+
+  .bento-info-value {
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  .bento-action-hint {
+    font-size: 0.78rem;
+    margin-top: 0.65rem;
+  }
+
+  .bento-attendance-stats-grid {
+    gap: 0.6rem;
+  }
+
+  .bento-stat-mini {
+    padding: 0.65rem 0.4rem;
+    border-radius: 10px;
+  }
+
+  .bento-stat-absent .stat-mini-num,
+  .bento-stat-late .stat-mini-num {
+    font-size: 1.4rem;
+  }
+
+  .bento-status-pill {
+    font-size: 0.78rem;
+    padding: 0.45rem 0.65rem;
+  }
+
+  /* Teacher Bento Action Grid on Mobile */
+  .teacher-bento-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .teacher-bento-btn {
+    padding: 1rem;
+    border-radius: 14px;
+    gap: 0.6rem;
+  }
+
+  .tb-top-row {
+    gap: 0.5rem;
+  }
+
+  .tb-icon-bubble {
+    width: 38px;
+    height: 38px;
+    font-size: 1.05rem;
+    border-radius: 10px;
+  }
+
+  .tb-pill {
+    font-size: 0.68rem;
+    padding: 0.18rem 0.45rem;
+  }
+
+  .tb-text strong {
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+
+  .tb-text small {
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .bento-detail-section {
+    padding: 1.15rem 1rem;
+    border-radius: 16px;
+  }
+
+  .summons-alert-banner {
+    padding: 1rem;
+    border-radius: 14px;
+    gap: 0.75rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .summons-alert-banner .alert-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 1.2rem;
+    border-radius: 10px;
+    align-self: flex-start;
+  }
+}
+
+/* Small Handset Screens (<= 420px) */
+@media (max-width: 420px) {
+  .bento-hero-quick-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .bento-card-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .bento-card-action-btn,
+  .bento-counter-pill {
+    margin-top: 0.2rem;
+  }
+
+  .bento-qr-canvas-holder {
+    padding: 0.5rem;
+  }
+
+  .qr-display-box canvas {
+    max-width: 120px;
+  }
+}
+
+/* 6. Dark Mode Specific Overrides */
+body.dark-mode .bento-hero-header,
+body.dark-mode .teacher-hero-header {
+  background: linear-gradient(135deg, rgba(30, 58, 138, 0.25) 0%, rgba(15, 23, 42, 0.8) 100%), #1E293B;
+  border-color: #334155;
+}
+
+body.dark-mode .bento-card,
+body.dark-mode .teacher-bento-btn,
+body.dark-mode .bento-detail-section {
+  background: #1E293B;
+  border-color: #334155;
+}
+
+body.dark-mode .teacher-bento-btn.active {
+  background: linear-gradient(145deg, rgba(30, 58, 138, 0.35), #1E293B);
+  border-color: #38BDF8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+}
+
+body.dark-mode .bento-info-box {
+  background: rgba(15, 23, 42, 0.5);
+  border-color: #334155;
+}
+
+body.dark-mode .bento-next-class-wrapper {
+  background: rgba(14, 165, 233, 0.08);
+  border-color: rgba(14, 165, 233, 0.25);
+}
+
+body.dark-mode .bento-status-pill.status-good,
+body.dark-mode .bento-status-pill {
+  color: #34D399;
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+body.dark-mode .bento-status-pill.status-warning {
+  color: #FBBF24;
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+body.dark-mode .bento-status-pill.status-danger {
+  color: #F87171;
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+body.dark-mode .bento-role-badge {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38BDF8;
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+body.dark-mode .bubble-primary {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38BDF8;
+}
+
+body.dark-mode .tb-bubble-primary {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38BDF8;
+}
+
+body.dark-mode .bento-qr-canvas-holder {
+  background: #FFFFFF;
+  border-color: #475569;
+}
