@@ -1028,6 +1028,12 @@ async function loadStudentDashboard() {
   document.getElementById('student-name').innerText = userProfile.name;
   document.getElementById('student-class-level').innerText = userProfile.classes ? userProfile.classes.name : '--';
   
+  // Bento Identity Card Sync
+  const bentoQrName = document.getElementById('bento-qr-name');
+  if (bentoQrName) bentoQrName.innerText = userProfile.name;
+  const bentoQrClass = document.getElementById('bento-qr-class-tag');
+  if (bentoQrClass) bentoQrClass.innerText = userProfile.classes ? userProfile.classes.name : '--';
+  
   // 1. Generate QR Code Access Token Card
   const qrTarget = document.getElementById('student-qr-target');
   qrTarget.innerHTML = '';
@@ -1060,10 +1066,28 @@ async function loadStudentDashboard() {
     
   if (summonsError) console.error('Student summons error:', summonsError);
   const summonsAlert = document.getElementById('student-summons-alert');
+  const bentoSummonsBody = document.getElementById('bento-summons-body');
+
   if (summons && summons.length > 0) {
     summonsAlert.classList.remove('hidden');
-    document.getElementById('summons-reason').innerText = currentLanguage === 'ar' ? summons[0].reason : summons[0].reason_fr;
+    const sReason = currentLanguage === 'ar' ? summons[0].reason : summons[0].reason_fr;
+    document.getElementById('summons-reason').innerText = sReason;
     
+    if (bentoSummonsBody) {
+      bentoSummonsBody.innerHTML = `
+        <div class="bento-summons-alert-box">
+          <div class="d-flex align-items-center gap-2 mb-2 text-danger">
+            <i class="fa-solid fa-triangle-exclamation fa-lg"></i>
+            <strong>${currentLanguage === 'ar' ? 'استدعاء ولي أمر نشط' : 'Convocation active'}</strong>
+          </div>
+          <p class="small mb-3 text-muted">${sReason || (currentLanguage === 'ar' ? 'يرجى مراجعة إدارة المؤسسة في أقرب وقت' : 'Veuillez contacter la direction')}</p>
+          <button type="button" class="btn btn-sm btn-danger w-100" onclick="document.getElementById('student-summons-alert').scrollIntoView({behavior:'smooth'})">
+            <i class="fa-solid fa-eye"></i> ${currentLanguage === 'ar' ? 'عرض تفاصيل الاستدعاء والتأكيد' : 'Voir les détails'}
+          </button>
+        </div>
+      `;
+    }
+
     document.getElementById('btn-acknowledge-summons').onclick = async () => {
       const { error } = await sb
         .from('parent_summons')
@@ -1073,10 +1097,26 @@ async function loadStudentDashboard() {
       if (!error) {
         showToast(currentLanguage === 'ar' ? "تم تأكيد الإطلاع بنجاح" : "Summons acknowledged", "success");
         summonsAlert.classList.add('hidden');
+        if (bentoSummonsBody) {
+          bentoSummonsBody.innerHTML = `
+            <div class="bento-empty-notice" id="bento-summons-empty">
+              <i class="fa-solid fa-circle-check text-success fa-2x mb-2"></i>
+              <p class="m-0 text-muted small">${currentLanguage === 'ar' ? 'تم تأكيد الإطلاع على الاستدعاء بنجاح. شكراً لتعاونكم.' : 'Convocation confirmée avec succès.'}</p>
+            </div>
+          `;
+        }
       }
     };
   } else {
     summonsAlert.classList.add('hidden');
+    if (bentoSummonsBody) {
+      bentoSummonsBody.innerHTML = `
+        <div class="bento-empty-notice" id="bento-summons-empty">
+          <i class="fa-solid fa-circle-check text-success fa-2x mb-2"></i>
+          <p class="m-0 text-muted small">${currentLanguage === 'ar' ? 'لا توجد أي استدعاءات مسجلة بحسابك حالياً. وضعيتك الإدارية سليمة.' : 'Aucune convocation. Situation administrative régulière.'}</p>
+        </div>
+      `;
+    }
   }
   
   // 3. Load Personal Timetable
@@ -1103,6 +1143,20 @@ async function loadStudentNotifications() {
     const attachment = n.media_url ? `<a class="notification-attachment" href="${n.media_url}" target="_blank"><i class="fa-solid fa-paperclip"></i> المرفق</a>` : '';
     return `<article class="student-notification-card"><div class="notification-icon"><i class="fa-solid fa-bullhorn"></i></div><div><div class="notification-meta">${new Date(n.created_at).toLocaleDateString('ar-MA')}</div><h4>${title}</h4><p>${message}</p>${attachment}</div></article>`;
   }).join('') || '<p class="empty-notif">لا توجد إشعارات جديدة حالياً.</p>';
+
+  // Sync Bento Notifications Card
+  const bentoNotifBadge = document.getElementById('bento-notifs-badge');
+  const bentoNotifPreview = document.getElementById('bento-notifs-preview');
+  if (data && data.length > 0) {
+    if (bentoNotifBadge) bentoNotifBadge.innerText = `${data.length} ${currentLanguage === 'ar' ? 'إعلانات' : 'annonces'}`;
+    if (bentoNotifPreview) {
+      const firstTitle = currentLanguage === 'ar' ? data[0].title : (data[0].title_fr || data[0].title);
+      bentoNotifPreview.innerText = firstTitle;
+    }
+  } else {
+    if (bentoNotifBadge) bentoNotifBadge.innerText = currentLanguage === 'ar' ? 'لا إعلانات' : '0';
+    if (bentoNotifPreview) bentoNotifPreview.innerText = currentLanguage === 'ar' ? 'لا توجد مستجدات أو إعلانات جديدة حالياً.' : 'Aucune annonce récente.';
+  }
 }
 async function loadStudentExams(classId) {
   const container = document.getElementById('student-exams-container');
@@ -1315,6 +1369,32 @@ async function loadStudentResources(classId) {
   const container = document.getElementById('student-resources-container');
   if (!container) return;
   container.innerHTML = '';
+
+  // Sync Bento Homework & Resources Card
+  const hwItems = (files || []).filter(f => f.file_type === 'homework' || (!f.file_url || f.file_url === '#' || f.file_url.startsWith('homework:')));
+  const hwCount = hwItems.length;
+  const hwCountElem = document.getElementById('bento-homework-count');
+  if (hwCountElem) {
+    hwCountElem.innerHTML = `<i class="fa-solid fa-pencil"></i> ${hwCount} ${currentLanguage === 'ar' ? 'واجبات' : 'devoirs'}`;
+  }
+  const heroHwBadge = document.getElementById('hero-hw-badge');
+  if (heroHwBadge) heroHwBadge.innerText = hwCount;
+
+  const hwPreview = document.getElementById('bento-homework-preview');
+  if (hwPreview) {
+    if (hwItems.length > 0) {
+      const firstHw = hwItems[0];
+      const subj = firstHw.subjects ? (currentLanguage === 'ar' ? firstHw.subjects.name_ar : firstHw.subjects.name_fr) : '';
+      const title = firstHw.title || (currentLanguage === 'ar' ? 'واجب منزلي جديد' : 'Nouveau devoir');
+      hwPreview.innerHTML = `<strong>${subj ? subj + ' - ' : ''}</strong>${title}`;
+    } else if (files && files.length > 0) {
+      const firstF = files[0];
+      const subj = firstF.subjects ? (currentLanguage === 'ar' ? firstF.subjects.name_ar : firstF.subjects.name_fr) : '';
+      hwPreview.innerHTML = `<strong>${subj ? subj + ' - ' : ''}</strong>${firstF.title}`;
+    } else {
+      hwPreview.innerText = currentLanguage === 'ar' ? 'لا توجد تمارين أو واجبات مضافة حالياً.' : 'Aucun devoir pour le moment.';
+    }
+  }
   
   if (files && files.length > 0) {
     files.forEach(file => {
@@ -1447,6 +1527,29 @@ async function loadStudentAbsences(studentId) {
     
   const tbody = document.getElementById('student-attendance-body');
   tbody.innerHTML = '';
+
+  // Sync Bento Absences & Delays Card
+  const absentCount = (list || []).filter(r => r.status === 'absent').length;
+  const lateCount = (list || []).filter(r => r.status === 'late').length;
+
+  const absentElem = document.getElementById('bento-absent-metric');
+  if (absentElem) absentElem.innerText = absentCount;
+  const lateElem = document.getElementById('bento-late-metric');
+  if (lateElem) lateElem.innerText = lateCount;
+
+  const statusElem = document.getElementById('bento-attendance-status');
+  if (statusElem) {
+    if (absentCount === 0 && lateCount === 0) {
+      statusElem.innerHTML = `<i class="fa-solid fa-circle-check text-success"></i> <span>${currentLanguage === 'ar' ? 'سجل منضبط وسليم ✨' : 'Assiduité exemplaire ✨'}</span>`;
+      statusElem.className = 'bento-status-pill status-good mt-3';
+    } else if (absentCount > 2) {
+      statusElem.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-danger"></i> <span>${currentLanguage === 'ar' ? 'تنبيه: غيابات متعددة مسجلة' : 'Attention: Absences répétées'}</span>`;
+      statusElem.className = 'bento-status-pill status-danger mt-3';
+    } else {
+      statusElem.innerHTML = `<i class="fa-solid fa-clock-rotate-left text-warning"></i> <span>${currentLanguage === 'ar' ? 'سجل يتطلب المتابعة والتبرير' : 'Suivi des retards/absences requis'}</span>`;
+      statusElem.className = 'bento-status-pill status-warning mt-3';
+    }
+  }
   
   if (list && list.length > 0) {
     list.forEach(rec => {
@@ -2009,6 +2112,13 @@ async function loadTeacherResources() {
     return;
   }
 
+  // Sync Teacher Bento Action Grid files count
+  const teacherFilesStat = document.getElementById('teacher-files-stat');
+  if (teacherFilesStat) {
+    const count = (list || []).length;
+    teacherFilesStat.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> ${count} ${currentLanguage === 'ar' ? 'مورد' : 'ressources'}`;
+  }
+
   if (!list || list.length === 0) {
     container.innerHTML = `<p class="empty-notif text-muted">${currentLanguage === 'ar' ? 'لم تقم بنشر أي موارد أو تمارين بعد.' : 'Aucune ressource partagée pour le moment.'}</p>`;
     return;
@@ -2033,7 +2143,7 @@ async function loadTeacherResources() {
     let hwPreview = '';
     if (res.file_url && res.file_url.startsWith('homework:')) {
       const hwText = res.file_url.replace('homework:', '').trim();
-      hwPreview = `<div class="small text-muted mt-1" style="max-width:450px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><i class="fa-solid fa-pencil text-success"></i> ${hwText}</div>`;
+      hwPreview = `<div class="small text-muted mt-1" style="word-break:break-word; white-space:normal; line-height:1.45;"><i class="fa-solid fa-pencil text-success"></i> ${hwText}</div>`;
     }
 
     let dateBadge = '';
@@ -4204,7 +4314,11 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.teacher-view-section').forEach(s => s.classList.remove('active'));
         
         el.classList.add('active');
-        document.getElementById(teachTabs[tabId]).classList.add('active');
+        const targetSec = document.getElementById(teachTabs[tabId]);
+        if (targetSec) {
+          targetSec.classList.add('active');
+          targetSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
         if (tabId === 'teach-tab-files') {
           loadTeacherResources();
         }
