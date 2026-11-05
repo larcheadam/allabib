@@ -19,7 +19,7 @@
       console.log('beforeinstallprompt captured early in head!');
     });
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=v20').then(function(reg) {
+      navigator.serviceWorker.register('./sw.js?v=v22').then(function(reg) {
         console.log('SW registered:', reg.scope);
       }).catch(function(err) {
         console.warn('SW registration skipped:', err);
@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <!-- Application Design System -->
-  <link rel="stylesheet" href="styles.css?v=v15">
+  <link rel="stylesheet" href="styles.css?v=v17">
 
   <!-- External Libraries (Supabase, HTML5-QRCode, QRCode.js) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.8/dist/umd/supabase.js"></script>
@@ -234,60 +234,215 @@
       </section>
 
       <!-- ============================================ -->
-      <!-- VIEW: Student Dashboard                      -->
+      <!-- VIEW: Student Dashboard (Bento Grid Redesign)-->
       <!-- ============================================ -->
       <section id="view-student" class="app-view">
-        <div class="dashboard-header card">
-          <div class="student-profile-summary">
-            <div class="student-avatar"><i class="fa-solid fa-user-graduate"></i></div>
-            <div>
-              <h2 id="student-name">التلميذ(ة) الكريم</h2>
-              <p id="student-class-level">المستوى الدراسي والمجموعة</p>
+        
+        <!-- Bento Student Header / Welcome Card -->
+        <div class="bento-hero-header card">
+          <div class="bento-hero-content">
+            <div class="student-avatar-wrap">
+              <div class="student-avatar"><i class="fa-solid fa-user-graduate"></i></div>
+              <span class="student-status-indicator" title="حساب نشط ومسجل"></span>
+            </div>
+            <div class="student-profile-info">
+              <div class="bento-tag-row">
+                <span class="badge bento-role-badge"><i class="fa-solid fa-graduation-cap"></i> فضاء التلميذ الرقمي</span>
+                <span class="badge bento-class-pill" id="student-class-level">المستوى الدراسي والمجموعة</span>
+              </div>
+              <h2 id="student-name" class="bento-student-title">التلميذ(ة) الكريم</h2>
+              <p class="bento-welcome-quote text-muted"><i class="fa-solid fa-sparkles text-warning"></i> منصتك اليومية لمتابعة الحصص، إنجاز الواجبات، ورصد الحضور والغياب بكل سهولة.</p>
             </div>
           </div>
-          <!-- Parent Summons High Warning Widget -->
-          <div id="student-summons-alert" class="summons-alert-banner hidden">
-            <div class="alert-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
-            <div class="alert-content">
-              <h3 data-key="summons_alert_title">تنبيه: استدعاء ولي الأمر عاجل</h3>
-              <p id="summons-reason">بسبب الغيابات المتكررة دون مبرر مقبول.</p>
-              <button id="btn-acknowledge-summons" class="btn btn-warning"><i class="fa-solid fa-check"></i> <span data-key="btn_acknowledge">تأكيد الإطلاع</span></button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Row 1: QR Card + Next Class Widget -->
-        <div class="grid-2 mt-4">
-          <!-- QR Card -->
-          <div class="card">
-            <h3><i class="fa-solid fa-id-card"></i> <span data-key="my_id_card">بطاقة الهوية والرمز الشخصي QR</span></h3>
-            <p class="text-muted" data-key="qr_desc">استخدم هذا الرمز لتسجيل دخول سريع في أي جهاز مدرسي.</p>
-            <div id="student-qr-target" class="qr-display-box mt-3"></div>
-            <button id="download-my-qr" class="btn btn-secondary btn-sm mt-3">
-              <i class="fa-solid fa-download"></i> <span data-key="download_qr">تحميل بطاقتي</span>
+          
+          <div class="bento-hero-quick-actions">
+            <button class="btn btn-sm btn-secondary bento-quick-btn" onclick="document.getElementById('sec-student-timetable').scrollIntoView({behavior: 'smooth'})">
+              <i class="fa-solid fa-calendar-day text-primary"></i> <span>جدول الحصص</span>
+            </button>
+            <button class="btn btn-sm btn-accent bento-quick-btn" onclick="document.getElementById('sec-student-resources').scrollIntoView({behavior: 'smooth'})">
+              <i class="fa-solid fa-book-open"></i> <span>الواجبات</span> <span class="badge bg-light text-dark ms-1" id="hero-hw-badge">0</span>
             </button>
           </div>
+        </div>
 
-          <!-- Next Class Live Widget -->
-          <div class="card">
-            <h3><i class="fa-solid fa-bolt"></i> <span data-key="next_class_title">الحصة الدراسية الحالية / القادمة</span></h3>
-            <p class="text-muted" data-key="next_class_desc">يتحدث كل دقيقة تلقائياً لمتابعة الجدول الفعلي.</p>
-            <div id="next-class-container" class="mt-3">
-              <p class="text-muted"><i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق...</p>
+        <!-- Parent Summons High Warning Banner (Always Preserved ID) -->
+        <div id="student-summons-alert" class="summons-alert-banner hidden">
+          <div class="alert-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+          <div class="alert-content">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <h3 data-key="summons_alert_title" class="m-0 text-danger"><i class="fa-solid fa-bell"></i> تنبيه عاجل: استدعاء ولي الأمر</h3>
+              <span class="badge btn-danger" style="font-size:0.75rem">إشعار إلزامي</span>
             </div>
+            <p id="summons-reason" class="mt-2 mb-3">بسبب الغيابات المتكررة دون مبرر مقبول.</p>
+            <button id="btn-acknowledge-summons" class="btn btn-warning"><i class="fa-solid fa-check"></i> <span data-key="btn_acknowledge">تأكيد الإطلاع</span></button>
           </div>
         </div>
 
-        <!-- Notifications Panel -->
-        <section class="student-notifications-panel card mt-4" aria-labelledby="student-notifications-title">
-          <div class="section-heading"><div><span class="eyebrow">متابعة المؤسسة</span><h3 id="student-notifications-title"><i class="fa-solid fa-bell"></i> الإشعارات والإعلانات</h3></div><span class="notification-status"><i class="fa-solid fa-circle"></i> آخر المستجدات</span></div>
-          <div id="student-notifications-list" class="student-notifications-list"><p class="empty-notif">جارٍ تحميل الإشعارات…</p></div>
-        </section>
+        <!-- ======================================================== -->
+        <!-- BENTO DASHBOARD GRID (Cards System)                      -->
+        <!-- ======================================================== -->
+        <div class="student-bento-grid mt-4">
+          
+          <!-- Bento Card 1: بطاقة الهوية الرقمية والرمز الشريطي QR -->
+          <div class="bento-card bento-card-identity card" id="bento-card-qr">
+            <div class="bento-card-header">
+              <div class="bento-icon-bubble bubble-primary"><i class="fa-solid fa-id-card"></i></div>
+              <div class="bento-header-text">
+                <span class="bento-eyebrow">البطاقة المدرسية</span>
+                <h4 data-key="my_id_card">بطاقة الهوية ورمز QR</h4>
+              </div>
+            </div>
+            <div class="bento-card-body bento-qr-body">
+              <div class="bento-qr-student-details mb-2">
+                <strong class="bento-qr-name" id="bento-qr-name">اسم التلميذ</strong>
+                <span class="bento-qr-class-tag" id="bento-qr-class-tag">القسم</span>
+              </div>
+              <div class="bento-qr-canvas-holder">
+                <div id="student-qr-target" class="qr-display-box"></div>
+              </div>
+              <small class="text-muted d-block mt-2"><i class="fa-solid fa-shield-halved text-success"></i> باركود رقمي للدخول السريع وتسجيل الحضور</small>
+            </div>
+            <div class="bento-card-footer mt-auto pt-2">
+              <button id="download-my-qr" class="btn btn-secondary btn-sm w-100">
+                <i class="fa-solid fa-download"></i> <span data-key="download_qr">تحميل بطاقتي الرقمية</span>
+              </button>
+            </div>
+          </div>
 
-        <!-- Timetable Section -->
-        <div class="card mt-4">
-          <h3><i class="fa-solid fa-calendar-week"></i> <span data-key="my_timetable">جدول الحصص الدراسية</span></h3>
-          <div class="timetable-grid-container table-responsive mt-3">
+          <!-- Bento Card 2: منطقة التمارين والواجبات المنزلية -->
+          <div class="bento-card bento-card-homework card" id="bento-card-hw" onclick="document.getElementById('sec-student-resources').scrollIntoView({behavior: 'smooth'})">
+            <div class="bento-card-header">
+              <div class="bento-icon-bubble bubble-success"><i class="fa-solid fa-book-open-reader"></i></div>
+              <div class="bento-header-text">
+                <span class="bento-eyebrow text-success">الفروض والمتابعة</span>
+                <h4>التمارين والواجبات</h4>
+              </div>
+              <span class="bento-counter-pill pill-success" id="bento-homework-count"><i class="fa-solid fa-pencil"></i> 0 واجبات</span>
+            </div>
+            <div class="bento-card-body">
+              <div class="bento-info-box">
+                <div class="bento-info-label text-muted"><i class="fa-solid fa-clock-rotate-left"></i> آخر الواجبات المضافة:</div>
+                <div class="bento-info-value" id="bento-homework-preview">جاري تحميل قائمة الواجبات...</div>
+              </div>
+              <div class="bento-action-hint text-success mt-3">
+                <span>تصفح كافة التمارين وتحميل الملفات</span>
+                <i class="fa-solid fa-arrow-down-long"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bento Card 3: سجل الغياب والتأخر -->
+          <div class="bento-card bento-card-attendance card" id="bento-card-att" onclick="document.getElementById('sec-student-attendance').scrollIntoView({behavior: 'smooth'})">
+            <div class="bento-card-header">
+              <div class="bento-icon-bubble bubble-warning"><i class="fa-solid fa-clipboard-user"></i></div>
+              <div class="bento-header-text">
+                <span class="bento-eyebrow text-warning">الانضباط والمواظبة</span>
+                <h4 data-key="my_absences">سجل الغياب والتأخر</h4>
+              </div>
+            </div>
+            <div class="bento-card-body">
+              <div class="bento-attendance-stats-grid">
+                <div class="bento-stat-mini bento-stat-absent">
+                  <span class="stat-mini-num" id="bento-absent-metric">0</span>
+                  <span class="stat-mini-lbl">غياب</span>
+                </div>
+                <div class="bento-stat-mini bento-stat-late">
+                  <span class="stat-mini-num" id="bento-late-metric">0</span>
+                  <span class="stat-mini-lbl">تأخر</span>
+                </div>
+              </div>
+              <div class="bento-status-pill mt-3" id="bento-attendance-status">
+                <i class="fa-solid fa-circle-check text-success"></i> <span>سجل منضبط وسليم ✨</span>
+              </div>
+              <div class="bento-action-hint text-warning mt-2">
+                <span>مراجعة سجل التبريرات بالتفصيل</span>
+                <i class="fa-solid fa-arrow-down-long"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bento Card 4: جدول التوقيت الزمني والحصة الحالية -->
+          <div class="bento-card bento-card-timetable card" id="bento-card-tt">
+            <div class="bento-card-header">
+              <div class="bento-icon-bubble bubble-accent"><i class="fa-solid fa-calendar-week"></i></div>
+              <div class="bento-header-text">
+                <span class="bento-eyebrow text-accent">الجدول الدراسي</span>
+                <h4 data-key="my_timetable">جدول الحصص والتوقيت</h4>
+              </div>
+              <button class="btn btn-sm btn-outline-primary bento-card-action-btn" onclick="document.getElementById('sec-student-timetable').scrollIntoView({behavior: 'smooth'})">
+                <i class="fa-solid fa-table-cells"></i> الجدول الأسبوعي
+              </button>
+            </div>
+            <div class="bento-card-body">
+              <div class="bento-next-class-wrapper">
+                <div class="bento-widget-title text-muted mb-2"><i class="fa-solid fa-bolt text-warning"></i> الحصة الدراسية الحالية / القادمة:</div>
+                <div id="next-class-container">
+                  <p class="text-muted"><i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق من التوقيت...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bento Card 5: استدعاءات أولياء الأمور -->
+          <div class="bento-card bento-card-summons card" id="bento-card-summons">
+            <div class="bento-card-header">
+              <div class="bento-icon-bubble bubble-rose"><i class="fa-solid fa-envelope-open-text"></i></div>
+              <div class="bento-header-text">
+                <span class="bento-eyebrow text-danger">التواصل الإداري</span>
+                <h4>استدعاءات أولياء الأمور</h4>
+              </div>
+            </div>
+            <div class="bento-card-body" id="bento-summons-body">
+              <div class="bento-empty-notice" id="bento-summons-empty">
+                <i class="fa-solid fa-circle-check text-success fa-2x mb-2"></i>
+                <p class="m-0 text-muted small">لا توجد أي استدعاءات مسجلة بحسابك حالياً. وضعيتك الإدارية سليمة.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bento Card 6: مستجدات وإعلانات المدرسة -->
+          <div class="bento-card bento-card-notifs card" id="bento-card-notifs" onclick="document.getElementById('sec-student-notifications').scrollIntoView({behavior: 'smooth'})">
+            <div class="bento-card-header">
+              <div class="bento-icon-bubble bubble-purple"><i class="fa-solid fa-bullhorn"></i></div>
+              <div class="bento-header-text">
+                <span class="bento-eyebrow text-primary">المستجدات</span>
+                <h4>الإعلانات المدرسية</h4>
+              </div>
+              <span class="bento-counter-pill pill-purple" id="bento-notifs-badge">آخر الأخبار</span>
+            </div>
+            <div class="bento-card-body">
+              <div class="bento-info-box">
+                <div class="bento-info-label text-muted"><i class="fa-solid fa-newspaper"></i> آخر إعلان من الإدارة:</div>
+                <div class="bento-info-value" id="bento-notifs-preview">جارٍ جلب آخر الإعلانات...</div>
+              </div>
+              <div class="bento-action-hint text-primary mt-3">
+                <span>قراءة كافة الإعلانات والإشعارات</span>
+                <i class="fa-solid fa-arrow-down-long"></i>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- DETAILED SECTIONS (Smooth In-Depth Navigation)          -->
+        <!-- ======================================================== -->
+
+        <!-- Section: Timetable -->
+        <div class="card mt-4 bento-detail-section" id="sec-student-timetable">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+              <div class="bento-icon-bubble bubble-accent"><i class="fa-solid fa-calendar-week"></i></div>
+              <div>
+                <h3 class="m-0" data-key="my_timetable">جدول الحصص الدراسية الأسبوعي</h3>
+                <small class="text-muted">مواقيت الحصص، المواد، القاعات والأساتذة</small>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-secondary bento-back-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+              <i class="fa-solid fa-arrow-up"></i> العودة للوحة الشبكية
+            </button>
+          </div>
+          <div class="timetable-grid-container table-responsive mt-2">
             <table class="timetable-table">
               <thead>
                 <tr>
@@ -307,19 +462,40 @@
           </div>
         </div>
 
-        <!-- Resources Section -->
-        <div class="card mt-4">
-          <h3><i class="fa-solid fa-folder-open"></i> <span data-key="shared_resources">الموارد التعليمية المشتركة</span></h3>
-          <p class="info-text text-muted" data-key="resources_desc">الملفات والدروس والفيديوهات التي رفعها أساتذتك لقسمك.</p>
+        <!-- Section: Resources & Homework -->
+        <div class="card mt-4 bento-detail-section" id="sec-student-resources">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+              <div class="bento-icon-bubble bubble-success"><i class="fa-solid fa-folder-open"></i></div>
+              <div>
+                <h3 class="m-0" data-key="shared_resources">الموارد التعليمية والواجبات المنزلية</h3>
+                <small class="text-muted" data-key="resources_desc">الملفات والدروس والفيديوهات والواجبات التي رفعها أساتذتك لقسمك</small>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-secondary bento-back-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+              <i class="fa-solid fa-arrow-up"></i> العودة للوحة الشبكية
+            </button>
+          </div>
           <div id="student-resources-container" class="mt-3">
             <p class="text-muted"><i class="fa-solid fa-spinner fa-spin"></i> جاري تحميل الموارد...</p>
           </div>
         </div>
 
-        <!-- Absence Log Section -->
-        <div class="card mt-4">
-          <h3><i class="fa-solid fa-clipboard-list"></i> <span data-key="my_absences">سجل الحضور والغياب</span></h3>
-          <div class="table-responsive mt-3">
+        <!-- Section: Absences & Attendance -->
+        <div class="card mt-4 bento-detail-section" id="sec-student-attendance">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+              <div class="bento-icon-bubble bubble-warning"><i class="fa-solid fa-clipboard-list"></i></div>
+              <div>
+                <h3 class="m-0" data-key="my_absences">سجل الحضور والغياب والتأخيرات</h3>
+                <small class="text-muted">متابعة دقيقة لكل حصة مع حالة التبرير المعتمدة من الإدارة</small>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-secondary bento-back-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+              <i class="fa-solid fa-arrow-up"></i> العودة للوحة الشبكية
+            </button>
+          </div>
+          <div class="table-responsive mt-2">
             <table class="table">
               <thead>
                 <tr>
@@ -336,32 +512,120 @@
           </div>
         </div>
 
+        <!-- Section: Notifications Panel -->
+        <section class="card mt-4 bento-detail-section" id="sec-student-notifications" aria-labelledby="student-notifications-title">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+              <div class="bento-icon-bubble bubble-purple"><i class="fa-solid fa-bell"></i></div>
+              <div>
+                <h3 id="student-notifications-title" class="m-0">الإعلانات والمستجدات المدرسية</h3>
+                <small class="text-muted">إعلانات الإدارة، الأنشطة، والقرارات الإدارية</small>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-secondary bento-back-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+              <i class="fa-solid fa-arrow-up"></i> العودة للوحة الشبكية
+            </button>
+          </div>
+          <div id="student-notifications-list" class="student-notifications-list">
+            <p class="empty-notif">جارٍ تحميل الإشعارات…</p>
+          </div>
+        </section>
+
       </section>
 
       <!-- ============================================ -->
-      <!-- VIEW: Teacher Dashboard                      -->
+      <!-- VIEW: Teacher Dashboard (Executive Bento Hub) -->
       <!-- ============================================ -->
       <section id="view-teacher" class="app-view">
-        <div class="dashboard-header card">
-          <div class="profile-title">
-            <h2 id="teacher-name-title">الأستاذ(ة) الكريم(ة)</h2>
-            <p data-key="teacher_welcome_subtitle">بوابة الأستاذ لإدارة الحضور ومشاركة الموارد الرقمية والجدولة الحصصية.</p>
+        
+        <!-- Teacher Executive Welcome Hero -->
+        <div class="teacher-hero-header card">
+          <div class="teacher-hero-content">
+            <div class="teacher-avatar-wrap">
+              <div class="teacher-avatar"><i class="fa-solid fa-chalkboard-user"></i></div>
+              <span class="teacher-status-indicator" title="أستاذ مسجل ونشط"></span>
+            </div>
+            <div>
+              <div class="bento-tag-row">
+                <span class="badge bento-role-badge"><i class="fa-solid fa-chalkboard"></i> فضاء الأستاذ(ة)</span>
+                <span class="badge bento-portal-pill"><i class="fa-solid fa-layer-group"></i> منظومة التدبير البيداغوجي</span>
+              </div>
+              <h2 id="teacher-name-title" class="bento-teacher-title">الأستاذ(ة) الكريم(ة)</h2>
+              <p class="bento-welcome-quote text-muted" data-key="teacher_welcome_subtitle">بوابة الأستاذ لإدارة الحضور ومشاركة الموارد الرقمية والجدولة الحصصية.</p>
+            </div>
           </div>
         </div>
 
-        <!-- Quick Modules selection for Teachers -->
-        <div class="teacher-tab-navigation">
-          <button class="btn btn-secondary active" id="teach-tab-schedule" data-key="teach_tab_schedule"><i class="fa-solid fa-calendar-day"></i> جدول الحصص</button>
-          <button class="btn btn-secondary" id="teach-tab-attendance" data-key="teach_tab_attendance"><i class="fa-solid fa-clipboard-user"></i> تسجيل الحضور</button>
-          <button class="btn btn-secondary" id="teach-tab-files" data-key="teach_tab_files"><i class="fa-solid fa-cloud-arrow-up"></i> رفع الموارد الرقمية</button>
-          <button class="btn btn-secondary" id="teach-tab-summons"><i class="fa-solid fa-user-gear"></i> استدعاء ولي الأمر</button>
-          <button class="btn btn-secondary" id="teach-tab-req" data-key="teach_tab_req"><i class="fa-solid fa-triangle-exclamation"></i> الإلغاءات والتعويضات</button>
+        <!-- Teacher Bento Action Grid (Interactive Quick Modules Navigation) -->
+        <div class="teacher-bento-grid mt-4 teacher-tab-navigation">
+          
+          <button type="button" class="teacher-bento-btn active card" id="teach-tab-schedule" data-key="teach_tab_schedule">
+            <div class="tb-top-row">
+              <div class="tb-icon-bubble tb-bubble-primary"><i class="fa-solid fa-calendar-day"></i></div>
+              <span class="tb-action-icon"><i class="fa-solid fa-arrow-down-long"></i></span>
+            </div>
+            <div class="tb-text">
+              <strong>جدول الحصص</strong>
+              <small class="text-muted">متابعة الحصص والقاعات الأسبوعية</small>
+            </div>
+          </button>
+
+          <button type="button" class="teacher-bento-btn card" id="teach-tab-attendance" data-key="teach_tab_attendance">
+            <div class="tb-top-row">
+              <div class="tb-icon-bubble tb-bubble-success"><i class="fa-solid fa-clipboard-check"></i></div>
+              <span class="tb-pill tb-pill-success">سريع ومباشر</span>
+            </div>
+            <div class="tb-text">
+              <strong>تسجيل الحضور والغياب</strong>
+              <small class="text-muted">رصد حضور تلاميذ الحصة بنقرة زر</small>
+            </div>
+          </button>
+
+          <button type="button" class="teacher-bento-btn card" id="teach-tab-files" data-key="teach_tab_files">
+            <div class="tb-top-row">
+              <div class="tb-icon-bubble tb-bubble-accent"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+              <span class="tb-pill tb-pill-accent" id="teacher-files-stat"><i class="fa-solid fa-share-nodes"></i> مشاركة</span>
+            </div>
+            <div class="tb-text">
+              <strong>نشر التمارين والموارد</strong>
+              <small class="text-muted">مشاركة الدروس والواجبات مع الأقسام</small>
+            </div>
+          </button>
+
+          <button type="button" class="teacher-bento-btn card" id="teach-tab-summons">
+            <div class="tb-top-row">
+              <div class="tb-icon-bubble tb-bubble-warning"><i class="fa-solid fa-user-gear"></i></div>
+              <span class="tb-pill tb-pill-warning">إداري</span>
+            </div>
+            <div class="tb-text">
+              <strong>استدعاء ولي أمر</strong>
+              <small class="text-muted">إشعار فوري لولي أمر تلميذ</small>
+            </div>
+          </button>
+
+          <button type="button" class="teacher-bento-btn card" id="teach-tab-req" data-key="teach_tab_req">
+            <div class="tb-top-row">
+              <div class="tb-icon-bubble tb-bubble-purple"><i class="fa-solid fa-arrow-right-arrow-left"></i></div>
+              <span class="tb-pill tb-pill-purple">طلب إداري</span>
+            </div>
+            <div class="tb-text">
+              <strong>الإلغاء والتعويض</strong>
+              <small class="text-muted">طلب تغيير قاعة أو تعويض حصة</small>
+            </div>
+          </button>
+
         </div>
 
         <!-- SECTION: Teacher Schedule -->
-        <div id="teacher-schedule-section" class="teacher-view-section active card mt-3">
-          <h3><i class="fa-solid fa-calendar-week"></i> <span data-key="my_assigned_schedule">جدول الحصص الخاص بي كأستاذ</span></h3>
-          <div class="timetable-grid-container table-responsive mt-3">
+        <div id="teacher-schedule-section" class="teacher-view-section active card mt-4">
+          <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <div class="bento-icon-bubble bubble-primary"><i class="fa-solid fa-calendar-week"></i></div>
+            <div>
+              <h3 class="m-0"><span data-key="my_assigned_schedule">جدول الحصص الخاص بي كأستاذ</span></h3>
+              <small class="text-muted">استعراض وتتبع الأقسام، المواد والمواقيت المسندة إليك</small>
+            </div>
+          </div>
+          <div class="timetable-grid-container table-responsive mt-2">
             <table class="timetable-table">
               <thead>
                 <tr>
@@ -382,21 +646,30 @@
         </div>
 
         <!-- SECTION: Teacher Attendance Checklist -->
-        <div id="teacher-attendance-section" class="teacher-view-section card mt-3">
-          <h3><i class="fa-solid fa-user-check"></i> <span data-key="mark_session_attendance">تسجيل الحضور والغياب للحصة</span></h3>
+        <div id="teacher-attendance-section" class="teacher-view-section card mt-4">
+          <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <div class="bento-icon-bubble bubble-success"><i class="fa-solid fa-user-check"></i></div>
+            <div>
+              <h3 class="m-0"><span data-key="mark_session_attendance">تسجيل الحضور والغياب للحصة</span></h3>
+              <small class="text-muted">اختر الحصة المجدولة اليوم ثم ابدأ رصد حضور التلاميذ</small>
+            </div>
+          </div>
           
-          <div class="attendance-filter-row mt-3">
-            <div class="form-group">
-              <label for="teach-attend-session-select" data-key="select_session">اختر الحصة المجدولة اليوم</label>
+          <div class="attendance-filter-row mt-3 p-3 bg-light rounded border">
+            <div class="form-group flex-grow-1">
+              <label for="teach-attend-session-select" data-key="select_session" class="fw-bold mb-1"><i class="fa-solid fa-clock text-primary"></i> اختر الحصة المجدولة اليوم</label>
               <select id="teach-attend-session-select" class="form-control">
                 <option value="" data-key="select_default">-- اختر حصة دراسية --</option>
               </select>
             </div>
-            <button id="teach-load-students-btn" class="btn btn-primary mt-4"><i class="fa-solid fa-users"></i> <span data-key="load_students">تحميل قائمة التلاميذ</span></button>
+            <button id="teach-load-students-btn" class="btn btn-primary"><i class="fa-solid fa-users"></i> <span data-key="load_students">تحميل قائمة التلاميذ</span></button>
           </div>
 
           <div id="teacher-students-checklist-wrapper" class="hidden mt-4">
-            <h4 class="mb-3" id="selected-attendance-details">قائمة حضور الطلاب: القسم - المادة</h4>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-2 mb-3 border-bottom">
+              <h4 class="m-0 text-success" id="selected-attendance-details"><i class="fa-solid fa-list-check"></i> قائمة حضور الطلاب: القسم - المادة</h4>
+              <span class="badge bg-light text-secondary border">انقر على الحالة المناسبة لكل تلميذ</span>
+            </div>
             <div class="table-responsive">
               <table class="table">
                 <thead>
@@ -416,42 +689,47 @@
         </div>
 
         <!-- SECTION: Resource Upload (Cloudinary Integration) -->
-        <div id="teacher-files-section" class="teacher-view-section card mt-3">
-          <h3><i class="fa-solid fa-file-arrow-up"></i> <span data-key="upload_digital_resources">رفع ومشاركة المواد التعليمية الرقمية (PDF / الصور)</span></h3>
-          <p class="info-text text-muted" data-key="upload_info">يتم رفع الملفات مباشرة إلى سحابة Cloudinary ومشاركتها فوراً مع تلاميذ القسم المعني.</p>
+        <div id="teacher-files-section" class="teacher-view-section card mt-4">
+          <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <div class="bento-icon-bubble bubble-accent"><i class="fa-solid fa-file-arrow-up"></i></div>
+            <div>
+              <h3 class="m-0"><span data-key="upload_digital_resources">رفع ومشاركة المواد التعليمية الرقمية (PDF / الصور / التمارين)</span></h3>
+              <small class="text-muted" data-key="upload_info">يتم رفع الملفات مباشرة إلى سحابة Cloudinary ومشاركتها فوراً مع تلاميذ القسم المعني.</small>
+            </div>
+          </div>
           
-          <form id="teacher-resource-form" class="mt-4">
+          <form id="teacher-resource-form" class="mt-3">
             <div class="grid-2">
               <div class="form-group">
-                <label for="res-class-select" data-key="target_class">القسم المستهدف</label>
+                <label for="res-class-select" data-key="target_class" class="fw-bold mb-1"><i class="fa-solid fa-users text-primary"></i> القسم المستهدف</label>
                 <select id="res-class-select" class="form-control" required>
                   <option value="">-- اختر القسم --</option>
                 </select>
               </div>
               <div class="form-group">
-                <label for="res-subject-select" data-key="target_subject">المادة التعليمية</label>
+                <label for="res-subject-select" data-key="target_subject" class="fw-bold mb-1"><i class="fa-solid fa-book text-primary"></i> المادة التعليمية</label>
                 <select id="res-subject-select" class="form-control" required>
                   <option value="">-- اختر المادة --</option>
                 </select>
               </div>
             </div>
             <div class="form-group mt-3">
-              <label for="res-title">عنوان الدرس أو الواجب / التمرين المنزلي</label>
+              <label for="res-title" class="fw-bold mb-1"><i class="fa-solid fa-heading text-primary"></i> عنوان الدرس أو الواجب / التمرين المنزلي</label>
               <input type="text" id="res-title" class="form-control" placeholder="مثال: الفرض الأول، تمرين منزلي ص 42، ملخص الدرس" required>
             </div>
 
             <div class="form-group mt-3">
-              <label for="res-description">نص التمرين المنزلي أو التوجيهات (اختياري)</label>
+              <label for="res-description" class="fw-bold mb-1"><i class="fa-solid fa-align-right text-success"></i> نص التمرين المنزلي أو التوجيهات (اختياري)</label>
               <textarea id="res-description" class="form-control" rows="3" placeholder="يمكنك كتابة نص التمرين المنزلي أو التوجيهات مباشرة هنا دون الحاجة لرفع أي ملف..."></textarea>
             </div>
             
             <div class="form-group mt-3">
-              <label for="res-file">ملف مرفق (PDF، صور، مستندات - اختياري)</label>
+              <label for="res-file" class="fw-bold mb-1"><i class="fa-solid fa-paperclip text-secondary"></i> ملف مرفق (PDF، صور، مستندات - اختياري)</label>
               <input type="file" id="res-file" class="form-control" accept=".pdf,image/*,video/*,.doc,.docx,.ppt,.pptx">
             </div>
 
             <div class="form-group mt-3">
-              <label for="res-video-url"><i class="fa-brands fa-youtube text-danger"></i> أو رابط فيديو توضيحي (YouTube / Drive - اختياري)</label>
+              <label for="res-video-url" class="fw-bold mb-1"><i class="fa-brands fa-youtube text-danger"></i> أو رابط فيديو توضيحي (YouTube / Drive - اختياري)</label>
               <input type="url" id="res-video-url" class="form-control" placeholder="https://www.youtube.com/watch?v=..." dir="ltr">
             </div>
             
@@ -471,8 +749,13 @@
 
           <hr class="my-4">
           <div class="teacher-resources-list-wrapper mt-4">
-            <h4><i class="fa-solid fa-list-check text-primary"></i> <span data-key="my_published_resources">الموارد والتمارين المنشورة حالياً</span></h4>
-            <p class="text-muted small">يمكنك معاينة أو حذف أي مورد أو تمرين قمت بنشره لتلاميذك.</p>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <div class="bento-icon-bubble bubble-primary"><i class="fa-solid fa-list-check"></i></div>
+              <div>
+                <h4 class="m-0"><span data-key="my_published_resources">الموارد والتمارين المنشورة حالياً</span></h4>
+                <small class="text-muted">يمكنك معاينة أو حذف أي مورد أو تمرين قمت بنشره لتلاميذك.</small>
+              </div>
+            </div>
             <div id="teacher-resources-list" class="mt-3">
               <!-- Loaded dynamically via loadTeacherResources() -->
             </div>
@@ -480,19 +763,24 @@
         </div>
 
         <!-- SECTION: Teacher Parent Summons Request -->
-        <div id="teacher-summons-section" class="teacher-view-section card mt-3">
-          <h3><i class="fa-solid fa-user-gear"></i> <span>إصدار استدعاء ولي أمر تلميذ</span></h3>
-          <p class="info-text text-muted">يمكنك اختيار تلميذ وكتابة سبب استدعاء ولي أمره لإبلاغ الإدارة والتلميذ فوراً.</p>
+        <div id="teacher-summons-section" class="teacher-view-section card mt-4">
+          <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <div class="bento-icon-bubble bubble-warning"><i class="fa-solid fa-user-gear"></i></div>
+            <div>
+              <h3 class="m-0"><span>إصدار استدعاء ولي أمر تلميذ</span></h3>
+              <small class="text-muted">يمكنك اختيار تلميذ وكتابة سبب استدعاء ولي أمره لإبلاغ الإدارة والتلميذ فوراً.</small>
+            </div>
+          </div>
           
-          <form id="teacher-summons-form" class="mt-4">
+          <form id="teacher-summons-form" class="mt-3">
             <div class="form-group">
-              <label for="teach-sum-student-select">اختر التلميذ(ة)</label>
+              <label for="teach-sum-student-select" class="fw-bold mb-1"><i class="fa-solid fa-user-graduate text-primary"></i> اختر التلميذ(ة)</label>
               <select id="teach-sum-student-select" class="form-control" required>
                 <option value="">-- اختر التلميذ --</option>
               </select>
             </div>
             <div class="form-group mt-3">
-              <label for="teach-sum-reason">سبب ومبرر الاستدعاء</label>
+              <label for="teach-sum-reason" class="fw-bold mb-1"><i class="fa-solid fa-pen-nib text-warning"></i> سبب ومبرر الاستدعاء</label>
               <textarea id="teach-sum-reason" class="form-control" rows="3" placeholder="بسبب تكرار الغياب / الإخلال بالنظام..." required></textarea>
             </div>
             <button type="submit" class="btn btn-warning mt-3">
@@ -502,23 +790,28 @@
         </div>
 
         <!-- SECTION: Teacher Substitution Request -->
-        <div id="teacher-req-section" class="teacher-view-section card mt-3">
-          <h3><i class="fa-solid fa-triangle-exclamation"></i> <span data-key="request_substitution_title">تقديم طلب إلغاء أو تعويض حصة</span></h3>
-          <p class="info-text text-muted">يمكنك هنا إبلاغ الإدارة عن رغبتك في إلغاء حصة، تعويضها بأستاذ بديل، أو تغيير قاعة الدرس.</p>
+        <div id="teacher-req-section" class="teacher-view-section card mt-4">
+          <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <div class="bento-icon-bubble bubble-purple"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div>
+              <h3 class="m-0"><span data-key="request_substitution_title">تقديم طلب إلغاء أو تعويض حصة</span></h3>
+              <small class="text-muted">إبلاغ الإدارة برغبتك في إلغاء حصة، تعويضها بأستاذ بديل، أو تغيير قاعة الدرس.</small>
+            </div>
+          </div>
           
-          <form id="teacher-substitution-form" class="mt-4">
+          <form id="teacher-substitution-form" class="mt-3">
             <div class="form-group">
-              <label for="sub-timetable-select" data-key="select_session_to_modify">اختر الحصة المعنية بالتعديل</label>
+              <label for="sub-timetable-select" data-key="select_session_to_modify" class="fw-bold mb-1"><i class="fa-solid fa-clock text-primary"></i> اختر الحصة المعنية بالتعديل</label>
               <select id="sub-timetable-select" class="form-control" required>
                 <option value="">-- اختر الحصة --</option>
               </select>
             </div>
             <div class="form-group mt-3">
-              <label for="sub-date" data-key="modification_date">تاريخ التعديل</label>
+              <label for="sub-date" data-key="modification_date" class="fw-bold mb-1"><i class="fa-solid fa-calendar-day text-primary"></i> تاريخ التعديل</label>
               <input type="date" id="sub-date" class="form-control" required>
             </div>
             <div class="form-group mt-3">
-              <label for="sub-status" data-key="modification_type">نوع التعديل المطلوب</label>
+              <label for="sub-status" data-key="modification_type" class="fw-bold mb-1"><i class="fa-solid fa-tag text-primary"></i> نوع التعديل المطلوب</label>
               <select id="sub-status" class="form-control" required>
                 <option value="cancelled" data-key="opt_cancel">إلغاء الحصة بالكامل</option>
                 <option value="substituted" data-key="opt_sub">تعويض بأستاذ بديل</option>
@@ -526,7 +819,7 @@
               </select>
             </div>
             <div class="form-group mt-3">
-              <label for="sub-notes" data-key="additional_notes">ملاحظات / سبب الغياب</label>
+              <label for="sub-notes" data-key="additional_notes" class="fw-bold mb-1"><i class="fa-solid fa-message text-secondary"></i> ملاحظات / سبب الغياب</label>
               <textarea id="sub-notes" class="form-control" rows="3" placeholder="توضيح للإدارة..." required></textarea>
             </div>
             <button type="submit" class="btn btn-primary mt-3"><span data-key="btn_send_request">إرسال الطلب للإدارة</span> <i class="fa-solid fa-paper-plane"></i></button>
@@ -1386,7 +1679,7 @@
   </div>
 
   <!-- Main Application Logic Script -->
-  <script src="app.js?v=v21" defer></script>
+  <script src="app.js?v=v23" defer></script>
 
   <!-- Safety Fallback Script: Guarantee Loader Dismissal -->
   <script>
