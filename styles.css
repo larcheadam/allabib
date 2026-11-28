@@ -3180,3 +3180,203 @@ body.dark-mode .bento-qr-canvas-holder {
   background: #FFFFFF;
   border-color: #475569;
 }
+
+/* ==========================================================================
+   TEACHER REMARKS & COMMUNICATION SYSTEM
+   ========================================================================== */
+.tb-bubble-teal {
+  background: rgba(20, 184, 166, 0.12);
+  color: #0d9488;
+}
+
+.tb-pill-teal {
+  background: rgba(20, 184, 166, 0.1);
+  color: #0f766e;
+}
+
+.remarks-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  margin-top: 1rem;
+}
+
+.remark-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 1.25rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  position: relative;
+  word-break: break-word;
+}
+
+.remark-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.07);
+  border-color: rgba(20, 184, 166, 0.4);
+}
+
+.remark-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px dashed var(--border-color);
+}
+
+.remark-target-info {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.remark-student-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.remark-class-badge {
+  font-size: 0.78rem;
+  background: rgba(14, 165, 233, 0.1);
+  color: #0284c7;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.remark-author-badge {
+  font-size: 0.78rem;
+  background: rgba(30, 58, 138, 0.08);
+  color: var(--primary-color);
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.remark-subject-badge {
+  font-size: 0.78rem;
+  background: rgba(99, 102, 241, 0.08);
+  color: #4f46e5;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.remark-type-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: normal;
+}
+
+.badge-encouragement {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.badge-academic {
+  background: rgba(14, 165, 233, 0.12);
+  color: #0284c7;
+  border: 1px solid rgba(14, 165, 233, 0.25);
+}
+
+.badge-homework {
+  background: rgba(245, 158, 11, 0.12);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.badge-behavior {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.badge-advice {
+  background: rgba(139, 92, 246, 0.12);
+  color: #7c3aed;
+  border: 1px solid rgba(139, 92, 246, 0.25);
+}
+
+.remark-body-box {
+  background: rgba(248, 250, 252, 0.8);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.95rem 1.15rem;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--text-main);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+body.dark-mode .remark-body-box {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.remark-footer-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.remark-del-btn {
+  background: none;
+  border: none;
+  color: #ef4444;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.remark-del-btn:hover {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* Student side special educational remark card in notifications */
+.student-notification-card.is-teacher-remark {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.05), var(--card-bg));
+  border-color: rgba(20, 184, 166, 0.35);
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.06);
+}
+
+.student-notification-card.is-teacher-remark .notification-icon {
+  background: rgba(20, 184, 166, 0.15);
+  color: #0d9488;
+}
+
+body.dark-mode .student-notification-card.is-teacher-remark {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.15), #1e293b);
+  border-color: rgba(20, 184, 166, 0.35);
+}
