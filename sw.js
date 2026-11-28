@@ -1,5 +1,5 @@
 // sw.js - Service Worker for Etablissement Allabib
-const CACHE_NAME = 'allabib-cache-v22';
+const CACHE_NAME = 'allabib-cache-v23';
 const ASSETS = [
   './',
   './index.html',
