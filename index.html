@@ -19,7 +19,7 @@
       console.log('beforeinstallprompt captured early in head!');
     });
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=v22').then(function(reg) {
+      navigator.serviceWorker.register('./sw.js?v=v23').then(function(reg) {
         console.log('SW registered:', reg.scope);
       }).catch(function(err) {
         console.warn('SW registration skipped:', err);
@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <!-- Application Design System -->
-  <link rel="stylesheet" href="styles.css?v=v17">
+  <link rel="stylesheet" href="styles.css?v=v18">
 
   <!-- External Libraries (Supabase, HTML5-QRCode, QRCode.js) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.8/dist/umd/supabase.js"></script>
@@ -614,6 +614,17 @@
             </div>
           </button>
 
+          <button type="button" class="teacher-bento-btn card" id="teach-tab-remarks">
+            <div class="tb-top-row">
+              <div class="tb-icon-bubble tb-bubble-teal"><i class="fa-solid fa-comment-dots"></i></div>
+              <span class="tb-pill tb-pill-teal">تواصل تربوي</span>
+            </div>
+            <div class="tb-text">
+              <strong>ملاحظات وتوجيهات التلاميذ</strong>
+              <small class="text-muted">إرسال ملاحظة للتلميذ وحفظها بالسجل</small>
+            </div>
+          </button>
+
         </div>
 
         <!-- SECTION: Teacher Schedule -->
@@ -824,6 +835,92 @@
             </div>
             <button type="submit" class="btn btn-primary mt-3"><span data-key="btn_send_request">إرسال الطلب للإدارة</span> <i class="fa-solid fa-paper-plane"></i></button>
           </form>
+        </div>
+
+        <!-- SECTION: Teacher Remarks on Students (ملاحظات وتوجيهات الأساتذة) -->
+        <div id="teacher-remarks-section" class="teacher-view-section card mt-4">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pb-3 mb-3 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+              <div class="bento-icon-bubble tb-bubble-teal"><i class="fa-solid fa-comment-dots"></i></div>
+              <div>
+                <h3 class="m-0">ملاحظات وتوجيهات التلاميذ التربوية</h3>
+                <small class="text-muted">إرسال ملاحظة مباشرة إلى التلميذ وحفظها في السجل العام للتواصل والمتابعة البيداغوجية.</small>
+              </div>
+            </div>
+            <span class="badge bento-role-badge"><i class="fa-solid fa-handshake"></i> تواصل تربوي</span>
+          </div>
+
+          <!-- Remark Submission Form -->
+          <div class="card card-nested p-3 mb-4">
+            <h4 class="mb-3 text-primary"><i class="fa-solid fa-pen-to-square"></i> إضافة ملاحظة وتوجيه جديد لتلميذ</h4>
+            <form id="teacher-remark-form">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="teach-remark-class-select" class="form-label fw-bold small"><i class="fa-solid fa-users-rectangle text-primary"></i> 1. تصفية حسب القسم</label>
+                  <select id="teach-remark-class-select" class="form-control">
+                    <option value="">-- جميع الأقسام --</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label for="teach-remark-student-select" class="form-label fw-bold small"><i class="fa-solid fa-user-graduate text-success"></i> 2. التلميذ المعني بالملاحظة <span class="text-danger">*</span></label>
+                  <select id="teach-remark-student-select" class="form-control" required>
+                    <option value="">-- اختر التلميذ أولاً --</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label for="teach-remark-type-select" class="form-label fw-bold small"><i class="fa-solid fa-tag text-warning"></i> 3. نوع وطبيعة الملاحظة</label>
+                  <select id="teach-remark-type-select" class="form-control" required>
+                    <option value="encouragement">تشجيع وتقدير مستحق ✨ (Encouragement)</option>
+                    <option value="academic" selected>ملاحظة دراسية وبيداغوجية 📘 (Pédagogique)</option>
+                    <option value="homework">متابعة إنجاز الواجبات والفروض 📝 (Devoirs)</option>
+                    <option value="behavior">تنبيه سلوكي وانضباطي ⚠️ (Comportement)</option>
+                    <option value="advice">نصيحة وتوجيه عام 💡 (Conseil)</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label for="teach-remark-subject-select" class="form-label fw-bold small"><i class="fa-solid fa-book text-info"></i> 4. المادة الدراسية المعنية</label>
+                  <select id="teach-remark-subject-select" class="form-control">
+                    <option value="">-- ملاحظة عامة أو اختر المادة --</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label for="teach-remark-text" class="form-label fw-bold small"><i class="fa-solid fa-message text-secondary"></i> 5. نص الملاحظة والتوجيه التربوي <span class="text-danger">*</span></label>
+                  <textarea id="teach-remark-text" class="form-control" rows="3" placeholder="اكتب الملاحظة أو التوجيه التربوي الموجه للتلميذ هنا بدقة ووضوح..." required></textarea>
+                </div>
+              </div>
+              <div class="mt-3 d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary" id="btn-submit-remark">
+                  <i class="fa-solid fa-paper-plane"></i> إرسال الملاحظة للتلميذ وتسجيلها
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- General Log & Sent Remarks List -->
+          <div class="remarks-history-container">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+              <div>
+                <h4 class="m-0"><i class="fa-solid fa-list-check text-primary"></i> لائحة وسجل الملاحظات العامة</h4>
+                <small class="text-muted">جميع الملاحظات والتوجيهات المسجلة مرفوقة باسم الأستاذ والمادة والتاريخ</small>
+              </div>
+              <div class="d-flex gap-2 flex-wrap">
+                <input type="text" id="search-remarks-input" class="form-control form-control-sm" style="max-width: 200px;" placeholder="بحث باسم التلميذ...">
+                <select id="filter-remarks-type-select" class="form-control form-control-sm" style="max-width: 170px;">
+                  <option value="all">كل أنواع الملاحظات</option>
+                  <option value="encouragement">تشجيع وتقدير</option>
+                  <option value="academic">ملاحظة بيداغوجية</option>
+                  <option value="homework">متابعة الواجبات</option>
+                  <option value="behavior">تنبيه سلوكي</option>
+                  <option value="advice">توجيه عام</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- List items container -->
+            <div id="teacher-remarks-list" class="remarks-list-container">
+              <p class="text-muted text-center py-4"><i class="fa-solid fa-spinner fa-spin"></i> جاري تحميل سجل الملاحظات...</p>
+            </div>
+          </div>
         </div>
       </section>
       <!-- ============================================ -->
@@ -1679,7 +1776,7 @@
   </div>
 
   <!-- Main Application Logic Script -->
-  <script src="app.js?v=v23" defer></script>
+  <script src="app.js?v=v24" defer></script>
 
   <!-- Safety Fallback Script: Guarantee Loader Dismissal -->
   <script>
