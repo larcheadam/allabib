@@ -560,8 +560,11 @@ async function uploadToCloudinary(file, resourceType = 'auto', onProgress) {
         });
         
         if (res && res.secure_url) {
-          const isImg = res.resource_type === 'image' || file.type.startsWith('image/');
-          const isVid = res.resource_type === 'video' || file.type.startsWith('video/');
+          const lowerName = (file.name || '').toLowerCase();
+          const lowerUrl = (res.secure_url || '').toLowerCase();
+          const isPdf = file.type === 'application/pdf' || res.format === 'pdf' || lowerName.endsWith('.pdf') || lowerUrl.endsWith('.pdf');
+          const isVid = !isPdf && (res.resource_type === 'video' || (file.type && (file.type.startsWith('video/') || file.type.startsWith('audio/'))));
+          const isImg = !isPdf && !isVid && (res.resource_type === 'image' || (file.type && file.type.startsWith('image/')));
           return {
             url: res.secure_url,
             publicId: res.public_id,
@@ -1396,40 +1399,75 @@ function renderTimetableGrid(slots, tbodyId) {
 
 
 async function loadStudentResources(classId) {
-  if (!classId) return;
-  const { data: files } = await sb
+  const container = document.getElementById('student-resources-container');
+  if (!classId) {
+    if (container) container.innerHTML = `<p class="empty-notif" data-key="no_resources">${TRANSLATIONS[currentLanguage].no_resources}</p>`;
+    return;
+  }
+
+  let files = null;
+  const { data: resWithJoins, error: resErr } = await sb
     .from('resources')
     .select('*, subjects(*), profiles!teacher_id(*)')
     .eq('class_id', classId)
     .order('id', { ascending: false });
-    
-  const container = document.getElementById('student-resources-container');
+
+  if (!resErr && Array.isArray(resWithJoins)) {
+    files = resWithJoins;
+  } else {
+    console.warn('Primary student resources query fallback:', resErr?.message);
+    const { data: resBasic, error: basicErr } = await sb
+      .from('resources')
+      .select('*, subjects(*)')
+      .eq('class_id', classId)
+      .order('id', { ascending: false });
+
+    if (!basicErr && Array.isArray(resBasic)) {
+      files = resBasic;
+    } else {
+      const { data: resPlain } = await sb
+        .from('resources')
+        .select('*')
+        .eq('class_id', classId)
+        .order('id', { ascending: false });
+      files = resPlain || [];
+    }
+  }
+
   if (!container) return;
   container.innerHTML = '';
 
-  // Sync Bento Homework & Resources Card
+  const totalCount = (files || []).length;
   const hwItems = (files || []).filter(f => f.file_type === 'homework' || (!f.file_url || f.file_url === '#' || f.file_url.startsWith('homework:')));
-  const hwCount = hwItems.length;
+  const mediaCount = totalCount - hwItems.length;
+
+  // Sync Bento Homework & Resources Card (shows BOTH homework & uploaded media/images!)
   const hwCountElem = document.getElementById('bento-homework-count');
   if (hwCountElem) {
-    hwCountElem.innerHTML = `<i class="fa-solid fa-pencil"></i> ${hwCount} ${currentLanguage === 'ar' ? 'واجبات' : 'devoirs'}`;
+    if (totalCount > 0 && hwItems.length === 0) {
+      hwCountElem.innerHTML = `<i class="fa-solid fa-folder-open"></i> ${totalCount} ${currentLanguage === 'ar' ? 'موارد' : 'ressources'}`;
+    } else if (mediaCount > 0 && hwItems.length > 0) {
+      hwCountElem.innerHTML = `<i class="fa-solid fa-book-open"></i> ${totalCount} ${currentLanguage === 'ar' ? 'موارد وواجبات' : 'devoirs/fichiers'}`;
+    } else {
+      hwCountElem.innerHTML = `<i class="fa-solid fa-pencil"></i> ${hwItems.length} ${currentLanguage === 'ar' ? 'واجبات' : 'devoirs'}`;
+    }
   }
   const heroHwBadge = document.getElementById('hero-hw-badge');
-  if (heroHwBadge) heroHwBadge.innerText = hwCount;
+  if (heroHwBadge) heroHwBadge.innerText = totalCount;
 
   const hwPreview = document.getElementById('bento-homework-preview');
   if (hwPreview) {
-    if (hwItems.length > 0) {
-      const firstHw = hwItems[0];
-      const subj = firstHw.subjects ? (currentLanguage === 'ar' ? firstHw.subjects.name_ar : firstHw.subjects.name_fr) : '';
-      const title = firstHw.title || (currentLanguage === 'ar' ? 'واجب منزلي جديد' : 'Nouveau devoir');
-      hwPreview.innerHTML = `<strong>${subj ? subj + ' - ' : ''}</strong>${title}`;
-    } else if (files && files.length > 0) {
-      const firstF = files[0];
-      const subj = firstF.subjects ? (currentLanguage === 'ar' ? firstF.subjects.name_ar : firstF.subjects.name_fr) : '';
-      hwPreview.innerHTML = `<strong>${subj ? subj + ' - ' : ''}</strong>${firstF.title}`;
+    if (files && files.length > 0) {
+      const latestItem = files[0];
+      const subj = latestItem.subjects ? (currentLanguage === 'ar' ? latestItem.subjects.name_ar : latestItem.subjects.name_fr) : '';
+      const title = latestItem.title || (currentLanguage === 'ar' ? 'مورد / واجب جديد' : 'Nouvelle ressource');
+      let typePrefix = '📝 ';
+      if (latestItem.file_type === 'image') typePrefix = '🖼️ ';
+      else if (latestItem.file_type === 'video') typePrefix = '🎬 ';
+      else if (latestItem.file_type === 'pdf') typePrefix = '📄 ';
+      hwPreview.innerHTML = `${typePrefix}<strong>${escapeHtml(subj ? subj + ' - ' : '')}</strong>${escapeHtml(title)}`;
     } else {
-      hwPreview.innerText = currentLanguage === 'ar' ? 'لا توجد تمارين أو واجبات مضافة حالياً.' : 'Aucun devoir pour le moment.';
+      hwPreview.innerText = currentLanguage === 'ar' ? 'لا توجد تمارين أو موارد مضافة حالياً.' : 'Aucun devoir ou ressource pour le moment.';
     }
   }
   
@@ -1437,17 +1475,27 @@ async function loadStudentResources(classId) {
     files.forEach(file => {
       const item = document.createElement('div');
       item.className = 'resource-item-card mb-3 p-3 card-nested';
-      
-      const isImg = file.file_type === 'image';
-      const isVid = file.file_type === 'video' || (file.file_url && (file.file_url.includes('youtube.com') || file.file_url.includes('youtu.be')));
-      const isHomework = file.file_type === 'homework' || (!file.file_url || file.file_url === '#' || file.file_url.startsWith('homework:'));
-      const ytEmbed = isVid ? getYouTubeEmbedUrl(file.file_url) : null;
+
+      let rawUrl = (file.file_url || '').trim();
+      if (rawUrl.startsWith('http://res.cloudinary.com')) {
+        rawUrl = rawUrl.replace('http://', 'https://');
+      }
+      const lowerUrl = rawUrl.toLowerCase();
+      const isPdfUrl = lowerUrl.endsWith('.pdf') || lowerUrl.includes('.pdf?');
+      const isAudioUrl = /.(mp3|wav|ogg|m4a|aac)(\?.*)?$/i.test(lowerUrl);
+      const isVideoUrl = /.(mp4|webm|mov|m4v|avi)(\?.*)?$/i.test(lowerUrl) || (lowerUrl.includes('/video/upload/') && !isAudioUrl);
+      const isImageUrl = !isPdfUrl && (/.(jpg|jpeg|png|gif|webp|bmp|svg|heic)(\?.*)?$/i.test(lowerUrl) || lowerUrl.startsWith('data:image/'));
+
+      const isImg = !isPdfUrl && (file.file_type === 'image' || isImageUrl);
+      const isVid = !isAudioUrl && (file.file_type === 'video' || isVideoUrl || (rawUrl && (rawUrl.includes('youtube.com') || rawUrl.includes('youtu.be'))));
+      const isHomework = file.file_type === 'homework' || (!rawUrl || rawUrl === '#' || rawUrl.startsWith('homework:'));
+      const ytEmbed = isVid ? getYouTubeEmbedUrl(rawUrl) : null;
       const subjectName = file.subjects ? (currentLanguage === 'ar' ? file.subjects.name_ar : file.subjects.name_fr) : '';
       const teacherName = file.profiles ? file.profiles.name : '';
       
       let hwText = '';
-      if (file.file_url && file.file_url.startsWith('homework:')) {
-        hwText = file.file_url.replace('homework:', '').trim();
+      if (rawUrl && rawUrl.startsWith('homework:')) {
+        hwText = rawUrl.replace('homework:', '').trim();
       }
 
       // Format publication / assignment date with robust fallback
@@ -1492,38 +1540,55 @@ async function loadStudentResources(classId) {
               <div class="homework-box-title"><i class="fa-solid fa-pencil"></i> ${currentLanguage === 'ar' ? 'نص الواجب / التمرين المنزلي:' : 'Consigne du devoir:'}</div>
               <div class="homework-box-date"><i class="fa-regular fa-clock"></i> ${currentLanguage === 'ar' ? 'تاريخ الوضع:' : 'Publié le:'} ${dateDetailStr}</div>
             </div>
-            <div class="text-secondary" style="white-space: pre-wrap; font-size: 0.95rem; line-height: 1.6;">${hwText}</div>
+            <div class="text-secondary" style="white-space: pre-wrap; font-size: 0.95rem; line-height: 1.6;">${escapeHtml(hwText)}</div>
           </div>`;
       } else if (ytEmbed) {
         mediaContent = `
           <div class="video-embed-wrapper mt-2">
             <iframe src="${ytEmbed}" allowfullscreen></iframe>
           </div>`;
-      } else if (isVid && file.file_url && file.file_url !== '#') {
+      } else if (isAudioUrl && rawUrl && rawUrl !== '#') {
         mediaContent = `
-          <a href="${file.file_url}" target="_blank" class="video-link-badge mt-2">
-            <i class="fa-brands fa-youtube"></i> ${currentLanguage === 'ar' ? 'مشاهدة الفيديو' : 'Regarder la vidéo'}
-          </a>`;
-      } else if (isImg && file.file_url && file.file_url !== '#') {
+          <div class="mt-2 p-2 bg-light rounded border">
+            <audio controls style="width:100%;"><source src="${rawUrl}"></audio>
+          </div>`;
+      } else if (isVid && rawUrl && rawUrl !== '#') {
+        if (isVideoUrl || rawUrl.includes('cloudinary.com')) {
+          mediaContent = `
+            <div class="resource-video-preview mt-2">
+              <video controls playsinline preload="metadata" class="resource-video-player">
+                <source src="${rawUrl}">
+              </video>
+            </div>`;
+        } else {
+          mediaContent = `
+            <a href="${rawUrl}" target="_blank" rel="noopener" class="video-link-badge mt-2">
+              <i class="fa-brands fa-youtube"></i> ${currentLanguage === 'ar' ? 'مشاهدة الفيديو' : 'Regarder la vidéo'}
+            </a>`;
+        }
+      } else if (isImg && rawUrl && rawUrl !== '#') {
         mediaContent = `
           <div class="resource-img-preview mt-2">
-            <img src="${file.file_url}" alt="${file.title}" style="max-width:100%; max-height:240px; border-radius:8px; object-fit:cover;">
+            <a href="${rawUrl}" target="_blank" rel="noopener" title="${currentLanguage === 'ar' ? 'اضغط لعرض الصورة بالحجم الكامل' : 'Agrandir l\'image'}">
+              <img src="${rawUrl}" alt="${escapeHtml(file.title)}" loading="lazy">
+            </a>
           </div>`;
       }
       
       let icon = 'fa-file-pdf text-primary';
       if (isImg) icon = 'fa-file-image text-warning';
       else if (isVid) icon = 'fa-video text-danger';
+      else if (isAudioUrl) icon = 'fa-file-audio text-info';
       else if (isHomework) icon = 'fa-book-open-reader text-success';
 
       const typeBadge = isHomework 
         ? `<span class="badge btn-success ms-2 me-2" style="font-size:0.75rem">${currentLanguage === 'ar' ? 'واجب / تمرين منزلي' : 'Devoir'}</span>`
-        : '';
+        : (isImg ? `<span class="badge btn-warning ms-2 me-2" style="font-size:0.75rem">${currentLanguage === 'ar' ? 'صورة تعليمية' : 'Image'}</span>` : '');
 
-      const downloadBtn = (file.file_url && file.file_url !== '#' && !file.file_url.startsWith('homework:')) ? `
+      const downloadBtn = (rawUrl && rawUrl !== '#' && !rawUrl.startsWith('homework:')) ? `
         <div class="mt-2 text-start">
-          <a href="${file.file_url}" target="_blank" class="btn btn-sm btn-secondary">
-            <i class="fa-solid fa-arrow-up-right-from-square"></i> ${TRANSLATIONS[currentLanguage].download || 'فتح / تحميل'}
+          <a href="${rawUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> ${isImg ? (currentLanguage === 'ar' ? 'عرض الصورة كاملة / تحميل' : 'Voir / Télécharger') : (TRANSLATIONS[currentLanguage].download || 'فتح / تحميل')}
           </a>
         </div>
       ` : '';
@@ -1535,12 +1600,12 @@ async function loadStudentResources(classId) {
           </div>
           <div class="res-info flex-grow-1">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-              <h5 class="m-0">${file.title} ${typeBadge}</h5>
+              <h5 class="m-0">${escapeHtml(file.title)} ${typeBadge}</h5>
               ${dateBadge}
             </div>
             <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
-              <small class="text-muted"><i class="fa-solid fa-book-bookmark text-primary"></i> ${subjectName}</small>
-              ${teacherName ? `<small class="text-muted">| <i class="fa-solid fa-chalkboard-user text-secondary"></i> ${currentLanguage === 'ar' ? 'الأستاذ:' : 'Prof:'} ${teacherName}</small>` : ''}
+              ${subjectName ? `<small class="text-muted"><i class="fa-solid fa-book-bookmark text-primary"></i> ${escapeHtml(subjectName)}</small>` : ''}
+              ${teacherName ? `<small class="text-muted">| <i class="fa-solid fa-chalkboard-user text-secondary"></i> ${currentLanguage === 'ar' ? 'الأستاذ:' : 'Prof:'} ${escapeHtml(teacherName)}</small>` : ''}
             </div>
           </div>
         </div>
@@ -2159,8 +2224,8 @@ document.getElementById('teacher-resource-form').onsubmit = async (e) => {
       throw new Error(currentLanguage === 'ar' ? "لم يتم العثور على حساب أستاذ مسجل لإسناد الملف" : "No teacher profile found");
     }
     
-    // Save to Database resources
-    const { error } = await sb.from('resources').insert({
+    // Save to Database resources (with graceful retry if DB schema differs)
+    const resourceRow = {
       class_id: parseInt(classId),
       subject_id: parseInt(subjectId),
       teacher_id: teacherId,
@@ -2169,7 +2234,22 @@ document.getElementById('teacher-resource-form').onsubmit = async (e) => {
       file_type: fileType || 'homework',
       file_public_id: publicId || `res_${Date.now()}`,
       created_at: new Date().toISOString()
-    });
+    };
+    let { error } = await sb.from('resources').insert(resourceRow);
+    if (error) {
+      console.warn("Primary resources insert failed, retrying safe payload:", error.message);
+      const safeRow = {
+        class_id: parseInt(classId),
+        subject_id: parseInt(subjectId),
+        teacher_id: teacherId,
+        title: finalTitle,
+        file_url: finalUrl,
+        file_type: ['pdf', 'image', 'video'].includes(fileType) ? fileType : 'pdf',
+        file_public_id: publicId || `res_${Date.now()}`
+      };
+      const retryRes = await sb.from('resources').insert(safeRow);
+      error = retryRes.error;
+    }
     
     if (error) {
       console.error("Supabase insert error details:", error);
@@ -2233,9 +2313,11 @@ async function loadTeacherResources() {
 
     const className = res.classes ? res.classes.name : '';
     const subjectName = res.subjects ? (currentLanguage === 'ar' ? res.subjects.name_ar : res.subjects.name_fr) : '';
+    const lowerResUrl = (res.file_url || '').toLowerCase();
+    const isPdfRes = lowerResUrl.endsWith('.pdf') || lowerResUrl.includes('.pdf?');
     const isHomework = res.file_type === 'homework' || (!res.file_url || res.file_url === '#' || res.file_url.startsWith('homework:'));
-    const isVid = res.file_type === 'video' || (res.file_url && (res.file_url.includes('youtube.com') || res.file_url.includes('youtu.be')));
-    const isImg = res.file_type === 'image';
+    const isVid = res.file_type === 'video' || /.(mp4|webm|mov)(\?.*)?$/i.test(lowerResUrl) || (res.file_url && (res.file_url.includes('youtube.com') || res.file_url.includes('youtu.be')));
+    const isImg = !isPdfRes && (res.file_type === 'image' || /.(jpg|jpeg|png|gif|webp|bmp)(\?.*)?$/i.test(lowerResUrl) || lowerResUrl.startsWith('data:image/'));
 
     let icon = 'fa-file-pdf text-primary';
     if (isImg) icon = 'fa-file-image text-warning';
@@ -2274,7 +2356,7 @@ async function loadTeacherResources() {
 
     item.innerHTML = `
       <div class="d-flex align-items-center gap-3">
-        <i class="fa-solid ${icon} fa-2x"></i>
+        ${isImg && res.file_url ? `<a href="${res.file_url}" target="_blank" rel="noopener"><img src="${res.file_url}" alt="" style="width:54px; height:54px; object-fit:cover; border-radius:10px; border:1px solid var(--border-color);"></a>` : `<i class="fa-solid ${icon} fa-2x"></i>`}
         <div>
           <strong class="d-block">${res.title} ${typeBadge}</strong>
           <small class="text-muted">${className ? className + ' | ' : ''}${subjectName}</small>
