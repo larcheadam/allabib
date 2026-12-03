@@ -4473,16 +4473,7 @@ document.addEventListener('DOMContentLoaded', () => {
     finally { bulkImportButton.disabled = false; }
   };
 
-  // Register service worker asynchronously in background (optional, non-blocking)
-  if ('serviceWorker' in navigator) {
-    try {
-      navigator.serviceWorker.register('./sw.js').then((reg) => {
-        console.log(`Service Worker registered on scope: ${reg.scope}`);
-      }).catch(err => console.warn('Service Worker registration skipped:', err));
-    } catch(e) {
-      console.warn('SW error ignored');
-    }
-  }
+  // Service worker registration handled cleanly in <head>
   
   // Init Components
   initAuth();
@@ -4554,8 +4545,9 @@ function escapeHtml(str) {
 function getLocalRemarks() {
   try {
     const raw = localStorage.getItem('allabib_teacher_remarks');
-    return raw ? JSON.parse(raw) : [];
-  } catch(e) {
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
     return [];
   }
 }
@@ -4565,7 +4557,7 @@ function saveLocalRemark(item) {
     const list = getLocalRemarks();
     list.unshift(item);
     localStorage.setItem('allabib_teacher_remarks', JSON.stringify(list.slice(0, 100)));
-  } catch(e) {
+  } catch (e) {
     console.warn('localStorage save warning:', e);
   }
 }
@@ -4575,7 +4567,7 @@ function removeLocalRemark(id) {
     let list = getLocalRemarks();
     list = list.filter(item => String(item.id) !== String(id));
     localStorage.setItem('allabib_teacher_remarks', JSON.stringify(list));
-  } catch(e) {}
+  } catch (e) {}
 }
 
 function populateRemarkStudentsDropdown(classId) {
@@ -4589,7 +4581,7 @@ function populateRemarkStudentsDropdown(classId) {
 
   filtered.forEach(st => {
     const clsName = st.classes ? ` (${st.classes.name})` : '';
-    select.innerHTML += `<option value="${st.id}" data-class-id="${st.class_id || ''}" data-class-name="${st.classes?.name || ''}">${st.name}${clsName}</option>`;
+    select.innerHTML += `<option value="${st.id}" data-class-id="${st.class_id || ''}" data-class-name="${escapeHtml(st.classes?.name || '')}">${escapeHtml(st.name)}${escapeHtml(clsName)}</option>`;
   });
 }
 
@@ -4601,12 +4593,13 @@ function getRemarkTypeBadge(type) {
     behavior: { label: 'تنبيه سلوكي وانضباطي ⚠️', class: 'badge-behavior', icon: 'fa-triangle-exclamation' },
     advice: { label: 'نصيحة وتوجيه عام 💡', class: 'badge-advice', icon: 'fa-lightbulb' }
   };
-  return map[type] || { label: type, class: 'badge-academic', icon: 'fa-comment' };
+  return map[type] || { label: type || 'ملاحظة', class: 'badge-academic', icon: 'fa-comment' };
 }
 
-// Teacher Remark Submit Handler
-const teachRemarkForm = document.getElementById('teacher-remark-form');
-if (teachRemarkForm) {
+function initTeacherRemarkForm() {
+  const teachRemarkForm = document.getElementById('teacher-remark-form');
+  if (!teachRemarkForm) return;
+
   teachRemarkForm.onsubmit = async (e) => {
     e.preventDefault();
     const studentSelect = document.getElementById('teach-remark-student-select');
@@ -4674,11 +4667,17 @@ if (teachRemarkForm) {
       created_at: nowIso
     };
     saveLocalRemark(localRemarkObj);
+    // Immediately update UI from local list so teacher sees feedback at 0ms
+    allTeacherRemarksCache = getLocalRemarks();
+    renderTeacherRemarksCards(allTeacherRemarksCache);
+
+    let cloudSaved = false;
+    let cloudErrorMsg = '';
 
     try {
       // 2. Try to insert into student_remarks table
       try {
-        await sb.from('student_remarks').insert({
+        const { error: remErr } = await sb.from('student_remarks').insert({
           student_id: studentId,
           teacher_id: teacherId,
           teacher_name: teacherName,
@@ -4689,38 +4688,58 @@ if (teachRemarkForm) {
           title: `ملاحظة من الأستاذ(ة) ${teacherName}`,
           notes: text
         });
+        if (!remErr) cloudSaved = true;
+        else {
+          console.warn('student_remarks insert notice:', remErr.message);
+          cloudErrorMsg = remErr.message;
+        }
       } catch (err) {
-        console.warn('student_remarks insert notice:', err);
+        console.warn('student_remarks insert exception:', err);
       }
 
       // 3. ALWAYS insert into notifications so the student receives it in real-time
-      const notifPayload = {
-        recipient_id: studentId,
-        title: `ملاحظة وتوجيه: ${badgeInfo.label} من الأستاذ(ة) ${teacherName}`,
-        title_fr: `Remarque (${type}): ${teacherName}`,
-        message: `${text}\nالمادة: ${subjectName || 'عامة'} | الأستاذ: ${teacherName}`,
-        message_fr: `${text} (Matière: ${subjectName || 'Générale'} | Enseignant: ${teacherName})`,
-        media_url: `remark:${JSON.stringify({
-          teacher_id: teacherId,
-          teacher_name: teacherName,
-          student_id: studentId,
-          student_name: studentName,
-          class_name: className,
-          subject_name: subjectName,
-          type: type,
-          notes: text,
-          date: nowIso
-        })}`,
-        is_read: false
-      };
+      try {
+        const notifPayload = {
+          recipient_id: studentId,
+          title: `ملاحظة وتوجيه: ${badgeInfo.label} من الأستاذ(ة) ${teacherName}`.slice(0, 195),
+          title_fr: `Remarque (${type}): ${teacherName}`.slice(0, 195),
+          message: `${text}\nالمادة: ${subjectName || 'عامة'} | الأستاذ: ${teacherName}`,
+          message_fr: `${text} (Matière: ${subjectName || 'Générale'} | Enseignant: ${teacherName})`,
+          media_url: `remark:${JSON.stringify({
+            teacher_id: teacherId,
+            teacher_name: teacherName,
+            student_id: studentId,
+            student_name: studentName,
+            class_name: className,
+            subject_name: subjectName,
+            type: type,
+            notes: text,
+            date: nowIso
+          })}`,
+          is_read: false
+        };
 
-      await sb.from('notifications').insert(notifPayload);
+        const { error: notifErr } = await sb.from('notifications').insert(notifPayload);
+        if (!notifErr) {
+          cloudSaved = true;
+        } else {
+          console.warn('notifications insert notice:', notifErr.message);
+          if (!cloudErrorMsg) cloudErrorMsg = notifErr.message;
+        }
+      } catch (err) {
+        console.warn('notifications insert exception:', err);
+      }
 
-      showToast(currentLanguage === 'ar' ? "تم إرسال الملاحظة للتلميذ وتسجيلها بالسجل بنجاح! ✨" : "Remarque envoyée et enregistrée avec succès! ✨", "success");
+      if (cloudSaved) {
+        showToast(currentLanguage === 'ar' ? "تم إرسال الملاحظة للتلميذ وتسجيلها بالسجل بنجاح! ✨" : "Remarque envoyée et enregistrée avec succès! ✨", "success");
+      } else {
+        showToast(currentLanguage === 'ar'
+          ? "تم حفظ الملاحظة محلياً في سجل الأستاذ. (لتصل للسحابة يرجى تنفيذ ملف الصلاحيات في Supabase)"
+          : "Remarque enregistrée localement.", "warning");
+      }
       document.getElementById('teach-remark-text').value = '';
     } catch (err) {
       console.error('Submit remark error:', err);
-      // Still show success since it is recorded locally
       showToast(currentLanguage === 'ar' ? "تم حفظ الملاحظة في السجل" : "Remarque enregistrée", "success");
     } finally {
       if (submitBtn) {
@@ -4732,121 +4751,131 @@ if (teachRemarkForm) {
   };
 }
 
+initTeacherRemarkForm();
+document.addEventListener('DOMContentLoaded', initTeacherRemarkForm);
+
 // Load and Render General Remarks List
 async function loadTeacherRemarksList() {
   const listContainer = document.getElementById('teacher-remarks-list');
   if (!listContainer) return;
 
-  // Render local remarks first so the list appears immediately without waiting
+  // Render local remarks IMMEDIATELY so spinner never blocks the UI
   const localList = getLocalRemarks();
   let remarks = [...localList];
-
-  // Try student_remarks table from Supabase
-  try {
-    const { data: dbRemarks, error: remErr } = await sb
-      .from('student_remarks')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(80);
-
-    if (!remErr && dbRemarks && dbRemarks.length > 0) {
-      dbRemarks.forEach(r => {
-        let sName = '';
-        let cName = '';
-        if (teacherStudentsCache.length > 0) {
-          const st = teacherStudentsCache.find(s => String(s.id) === String(r.student_id));
-          if (st) {
-            sName = st.name;
-            cName = st.classes?.name || '';
-          }
-        }
-        
-        // Avoid duplicate with localList
-        const isDup = remarks.some(existing => existing.notes === r.notes && Math.abs(new Date(existing.created_at) - new Date(r.created_at)) < 30000);
-        if (!isDup) {
-          remarks.push({
-            id: r.id,
-            source: 'student_remarks',
-            student_id: r.student_id,
-            student_name: sName || (currentLanguage === 'ar' ? 'تلميذ' : 'Élève'),
-            class_name: cName,
-            teacher_id: r.teacher_id,
-            teacher_name: r.teacher_name || 'الأستاذ',
-            subject_name: r.subject_name || '',
-            remark_type: r.remark_type || 'academic',
-            notes: r.notes || '',
-            created_at: r.created_at
-          });
-        }
-      });
-    }
-  } catch (err) {
-    console.warn('Query student_remarks table notice:', err);
+  if (remarks.length > 0) {
+    allTeacherRemarksCache = remarks;
+    renderTeacherRemarksCards(remarks);
   }
 
-  // Also query notifications table
   try {
-    const { data: notifRemarks, error: notifErr } = await sb
-      .from('notifications')
-      .select('*')
-      .not('recipient_id', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(80);
+    // Try student_remarks table from Supabase
+    try {
+      const { data: dbRemarks, error: remErr } = await sb
+        .from('student_remarks')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(80);
 
-    if (!notifErr && notifRemarks && notifRemarks.length > 0) {
-      notifRemarks.forEach(n => {
-        const isRemark = (n.media_url && n.media_url.startsWith('remark:')) || (n.title && n.title.includes('ملاحظة وتوجيه'));
-        if (isRemark) {
-          let meta = null;
-          if (n.media_url && n.media_url.startsWith('remark:')) {
-            try { meta = JSON.parse(n.media_url.replace('remark:', '')); } catch(e){}
-          }
-
-          let sName = meta?.student_name || '';
-          let cName = meta?.class_name || '';
-          if (!sName && teacherStudentsCache.length > 0) {
-            const st = teacherStudentsCache.find(s => String(s.id) === String(n.recipient_id));
+      if (!remErr && Array.isArray(dbRemarks) && dbRemarks.length > 0) {
+        dbRemarks.forEach(r => {
+          let sName = '';
+          let cName = '';
+          if (Array.isArray(teacherStudentsCache) && teacherStudentsCache.length > 0) {
+            const st = teacherStudentsCache.find(s => String(s.id) === String(r.student_id));
             if (st) {
               sName = st.name;
               cName = st.classes?.name || '';
             }
           }
-          if (!sName) sName = currentLanguage === 'ar' ? 'تلميذ' : 'Élève';
-
-          const tName = meta?.teacher_name || 'الأستاذ';
-          const subName = meta?.subject_name || '';
-          const remType = meta?.type || 'academic';
-          const remNotes = meta?.notes || n.message;
-
-          const isDup = remarks.some(r => r.notes === remNotes && Math.abs(new Date(r.created_at) - new Date(n.created_at)) < 30000);
+          
+          const isDup = remarks.some(existing => existing.notes === r.notes && Math.abs(new Date(existing.created_at) - new Date(r.created_at)) < 30000);
           if (!isDup) {
             remarks.push({
-              id: n.id,
-              source: 'notifications',
-              student_id: n.recipient_id,
-              student_name: sName,
+              id: r.id,
+              source: 'student_remarks',
+              student_id: r.student_id,
+              student_name: sName || (currentLanguage === 'ar' ? 'تلميذ' : 'Élève'),
               class_name: cName,
-              teacher_id: meta?.teacher_id || '',
-              teacher_name: tName,
-              subject_name: subName,
-              remark_type: remType,
-              notes: remNotes,
-              created_at: n.created_at
+              teacher_id: r.teacher_id,
+              teacher_name: r.teacher_name || 'الأستاذ',
+              subject_name: r.subject_name || '',
+              remark_type: r.remark_type || 'academic',
+              notes: r.notes || '',
+              created_at: r.created_at
             });
           }
-        }
-      });
+        });
+      }
+    } catch (err) {
+      console.warn('Query student_remarks table notice:', err);
     }
-  } catch (err) {
-    console.warn('Query notifications notice:', err);
+
+    // Also query notifications table
+    try {
+      const { data: notifRemarks, error: notifErr } = await sb
+        .from('notifications')
+        .select('*')
+        .not('recipient_id', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(80);
+
+      if (!notifErr && Array.isArray(notifRemarks) && notifRemarks.length > 0) {
+        notifRemarks.forEach(n => {
+          const isRemark = (n.media_url && n.media_url.startsWith('remark:')) || (n.title && n.title.includes('ملاحظة وتوجيه'));
+          if (isRemark) {
+            let meta = null;
+            if (n.media_url && n.media_url.startsWith('remark:')) {
+              try { meta = JSON.parse(n.media_url.replace('remark:', '')); } catch (e) {}
+            }
+
+            let sName = meta?.student_name || '';
+            let cName = meta?.class_name || '';
+            if (!sName && Array.isArray(teacherStudentsCache) && teacherStudentsCache.length > 0) {
+              const st = teacherStudentsCache.find(s => String(s.id) === String(n.recipient_id));
+              if (st) {
+                sName = st.name;
+                cName = st.classes?.name || '';
+              }
+            }
+            if (!sName) sName = currentLanguage === 'ar' ? 'تلميذ' : 'Élève';
+
+            const tName = meta?.teacher_name || 'الأستاذ';
+            const subName = meta?.subject_name || '';
+            const remType = meta?.type || 'academic';
+            const remNotes = meta?.notes || n.message || '';
+
+            const isDup = remarks.some(r => r.notes === remNotes && Math.abs(new Date(r.created_at) - new Date(n.created_at)) < 30000);
+            if (!isDup) {
+              remarks.push({
+                id: n.id,
+                source: 'notifications',
+                student_id: n.recipient_id,
+                student_name: sName,
+                class_name: cName,
+                teacher_id: meta?.teacher_id || '',
+                teacher_name: tName,
+                subject_name: subName,
+                remark_type: remType,
+                notes: remNotes,
+                created_at: n.created_at
+              });
+            }
+          }
+        });
+      }
+    } catch (err) {
+      console.warn('Query notifications notice:', err);
+    }
+
+    // Sort by date descending
+    remarks.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  } catch (outerErr) {
+    console.error('Unexpected error in loadTeacherRemarksList:', outerErr);
+  } finally {
+    allTeacherRemarksCache = remarks;
+    renderTeacherRemarksCards(remarks);
+    setupRemarksFilterListeners();
   }
-
-  // Sort by date descending
-  remarks.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  allTeacherRemarksCache = remarks;
-
-  renderTeacherRemarksCards(remarks);
-  setupRemarksFilterListeners();
 }
 
 function renderTeacherRemarksCards(items) {
@@ -4876,14 +4905,14 @@ function renderTeacherRemarksCards(items) {
         hour: '2-digit',
         minute: '2-digit'
       });
-    } catch(e) {
-      dateFormatted = String(r.created_at).substring(0, 16);
+    } catch (e) {
+      dateFormatted = String(r.created_at || '').substring(0, 16);
     }
 
     const isAuthor = (currentUser && currentUser.id === r.teacher_id) || (userProfile && (userProfile.role === 'admin' || userProfile.name === r.teacher_name)) || r.source === 'local';
 
     return `
-      <div class="remark-card" data-type="${r.remark_type || 'academic'}">
+      <div class="remark-card" data-type="${escapeHtml(r.remark_type || 'academic')}">
         <div class="remark-header">
           <div class="remark-target-info">
             <span class="remark-student-name"><i class="fa-solid fa-user-graduate text-success"></i> ${escapeHtml(r.student_name || 'تلميذ')}</span>
@@ -4896,7 +4925,7 @@ function renderTeacherRemarksCards(items) {
         <div class="remark-body-box">${escapeHtml(r.notes || '')}</div>
         <div class="remark-footer-meta">
           <span><i class="fa-regular fa-clock"></i> تاريخ الإرسال: ${dateFormatted}</span>
-          ${isAuthor ? `<button type="button" class="remark-del-btn" onclick="deleteTeacherRemark('${r.id}', '${r.source}')"><i class="fa-solid fa-trash-can"></i> حذف الملاحظة</button>` : ''}
+          ${isAuthor ? `<button type="button" class="remark-del-btn" onclick="deleteTeacherRemark('${escapeHtml(String(r.id))}', '${escapeHtml(String(r.source))}')"><i class="fa-solid fa-trash-can"></i> حذف الملاحظة</button>` : ''}
         </div>
       </div>
     `;
@@ -4939,7 +4968,6 @@ window.deleteTeacherRemark = async function(id, source) {
     } else {
       await sb.from('notifications').delete().eq('id', id);
     }
-    // Also remove from local list if present
     removeLocalRemark(id);
 
     showToast(currentLanguage === 'ar' ? "تم حذف الملاحظة بنجاح" : "Remarque supprimée avec succès", "success");
