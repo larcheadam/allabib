@@ -19,7 +19,7 @@
       console.log('beforeinstallprompt captured early in head!');
     });
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=v25').then(function(reg) {
+      navigator.serviceWorker.register('./sw.js?v=v26').then(function(reg) {
         console.log('SW registered:', reg.scope);
       }).catch(function(err) {
         console.warn('SW registration skipped:', err);
@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <!-- Application Design System -->
-  <link rel="stylesheet" href="styles.css?v=v20">
+  <link rel="stylesheet" href="styles.css?v=v21">
 
   <!-- External Libraries (Supabase, HTML5-QRCode, QRCode.js) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.8/dist/umd/supabase.js"></script>
@@ -1776,7 +1776,7 @@
   </div>
 
   <!-- Main Application Logic Script -->
-  <script src="app.js?v=v26" defer></script>
+  <script src="app.js?v=v27" defer></script>
 
   <!-- Safety Fallback Script: Guarantee Loader Dismissal -->
   <script>
