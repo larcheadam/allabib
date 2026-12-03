@@ -3380,3 +3380,47 @@ body.dark-mode .student-notification-card.is-teacher-remark {
   background: linear-gradient(135deg, rgba(20, 184, 166, 0.15), #1e293b);
   border-color: rgba(20, 184, 166, 0.35);
 }
+
+/* Resource Image & Video Previews */
+.resource-img-preview {
+  background: rgba(248, 250, 252, 0.7);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 0.5rem;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.resource-img-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 10px;
+  object-fit: contain;
+  cursor: zoom-in;
+  transition: transform 0.2s ease;
+}
+
+.resource-img-preview img:hover {
+  transform: scale(1.01);
+}
+
+.resource-video-preview {
+  max-width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  background: #0f172a;
+}
+
+.resource-video-player {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+}
+
+body.dark-mode .resource-img-preview {
+  background: rgba(15, 23, 42, 0.5);
+  border-color: #334155;
+}
